@@ -32,7 +32,7 @@ object SkyType {
     val clock = inter(46.sp, FontWeight.Bold, (-0.02).em)
     val amount = inter(34.sp, FontWeight.Bold, (-0.02).em)
     val bigNumber = inter(30.sp, FontWeight.Bold, (-0.02).em)
-    val screenTitle = inter(26.sp, FontWeight.Bold, (-0.01).em)
+    val screenTitle = inter(28.sp, FontWeight.Bold, (-0.02).em)
     val greetingName = inter(22.sp, FontWeight.Bold, (-0.01).em)
     val number20 = inter(20.sp, FontWeight.Bold)
     val stat = inter(18.sp, FontWeight.Bold)

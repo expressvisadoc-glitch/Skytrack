@@ -1,158 +1,101 @@
 package com.skypass.skytrack.ui.leave
 
-import com.skypass.skytrack.ui.components.Glass.glass
-import com.skypass.skytrack.ui.components.Glass.tintedGlass
-import com.skypass.skytrack.ui.components.GlassSurface
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.BeachAccess
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.EventBusy
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
-import androidx.compose.material.icons.rounded.MedicalServices
-import androidx.compose.material.icons.rounded.Medication
-import androidx.compose.material.icons.rounded.MoneyOff
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.SupervisorAccount
-import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material.icons.rounded.Timelapse
-import androidx.compose.material.icons.rounded.WbSunny
-import com.skypass.skytrack.ui.components.SkyTrackDialog
-import com.skypass.skytrack.ui.components.SkyTrackDialogType
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.skypass.skytrack.data.local.Session
+import com.skypass.skytrack.data.remote.LeaveBalanceItemDto
 import com.skypass.skytrack.data.remote.LeaveDto
 import com.skypass.skytrack.data.remote.PublicHoliday
+import com.skypass.skytrack.ui.components.BadgeTone
+import com.skypass.skytrack.ui.components.HeroCard
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyIcon
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyPrimaryButton
+import com.skypass.skytrack.ui.components.SkyProgressBar
+import com.skypass.skytrack.ui.components.SkyScreenTitle
+import com.skypass.skytrack.ui.components.SkySectionTitle
+import com.skypass.skytrack.ui.components.SkyStatusBadge
+import com.skypass.skytrack.ui.components.SkyTextField
+import com.skypass.skytrack.ui.components.SkyTopBar
+import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
+import com.skypass.skytrack.ui.components.SkyTrackDialog
+import com.skypass.skytrack.ui.components.SkyTrackDialogType
+import com.skypass.skytrack.ui.components.SkyTrackNavTab
+import com.skypass.skytrack.ui.components.SoftPanel
+import com.skypass.skytrack.ui.theme.HeroColors
+import com.skypass.skytrack.ui.theme.HeroGlass
+import com.skypass.skytrack.ui.theme.HeroGlassBorder
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
-// Stitch Color Palette
-private val BrandRed = Color(0xFFEF4444)
-private val BrandRedHover = Color(0xFFDC2626)
-private val BrandRedDark = Color(0xFFB91C1C)
-private val BrandLightRed = Color(0xFFFEF2F2)
-private val BrandRedBorder = Color(0xFFFEE2E2)
-private val SurfaceBase = Color(0xFFF8FAFC)
-private val SurfaceCard = Color(0xFFFFFFFF)
-private val DockBg = Color(0xFF1E2530)
-private val Slate50 = Color(0xFFF8FAFC)
-private val Slate100 = Color(0xFFF1F5F9)
-private val Slate200 = Color(0xFFE2E8F0)
-private val Slate300 = Color(0xFFCBD5E1)
-private val Slate400 = Color(0xFF94A3B8)
-private val Slate500 = Color(0xFF64748B)
-private val Slate600 = Color(0xFF475569)
-private val Slate700 = Color(0xFF334155)
-private val Slate800 = Color(0xFF1E293B)
-private val Slate900 = Color(0xFF0F172A)
-private val Emerald50 = Color(0xFFECFDF5)
-private val Emerald500 = Color(0xFF10B981)
-private val Emerald600 = Color(0xFF059669)
-private val Amber50 = Color(0xFFFFFBEB)
-private val Amber200 = Color(0xFFFDE68A)
-private val Amber500 = Color(0xFFF59E0B)
-private val Amber600 = Color(0xFFD97706)
-private val Amber800 = Color(0xFF92400E)
-private val Amber900 = Color(0xFF78350F)
-private val Teal600 = Color(0xFF0D9488)
-private fun getHolidaysForMonth(
-    yearMonth: YearMonth,
-    remoteHolidays: List<PublicHoliday> = emptyList()
-): List<PublicHoliday> {
-    return remoteHolidays.filter {
-        it.date.year == yearMonth.year && it.date.monthValue == yearMonth.monthValue
-    }
+private val DAY_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+
+/** Leave types as the server knows them; the label is what the employee sees */
+private enum class LeaveKind(val apiName: String, val label: String, @DrawableRes val icon: Int) {
+    CASUAL("Casual Leave", "Casual leave", SkyIcons.umbrella),
+    SICK("Sick Leave", "Sick leave", SkyIcons.medical),
+    LOP("Loss of Pay", "Loss of pay", SkyIcons.wallet)
 }
 
-
+/**
+ * Leave (Figma: Leave · Requested · Request cancelled · Apply 1 · Apply 2 · Overlay / Cancel leave).
+ * Overview with balances, holidays and requests; applying is two steps (type and dates, then reason and submit).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaveScreen(
     session: Session,
@@ -162,2106 +105,826 @@ fun LeaveScreen(
     onNavigateStatistics: () -> Unit = {},
     onNavigateProfile: () -> Unit = {}
 ) {
+    val c = SkyTheme.colors
     val state by viewModel.state.collectAsState()
-
-    // Form State
-    val casualBalance = state.balance?.casual?.balance ?: 0f
-    val sickBalance = state.balance?.sick?.balance ?: 0f
-    val isCasualAvailable = state.balance == null || casualBalance > 0f
-    val isSickAvailable = state.balance == null || sickBalance > 0f
-
-    val initialLeaveType = remember(state.balance) {
-        if (state.balance != null) {
-            when {
-                casualBalance > 0f -> "Casual Leave"
-                sickBalance > 0f -> "Sick Leave"
-                else -> "Loss of Pay"
-            }
-        } else {
-            "Casual Leave"
-        }
-    }
-    var leaveType by remember { mutableStateOf(initialLeaveType) }
     val today = remember { LocalDate.now() }
-    var currentMonth by remember { mutableStateOf(YearMonth.from(today)) }
-    var selectedStartDate by remember { mutableStateOf(today) }
-    var selectedEndDate by remember { mutableStateOf(today.plusDays(1)) }
-    var isHalfDay by remember { mutableStateOf(false) }
-    var selectedSession by remember { mutableStateOf("First Half") }
-    var reason by remember { mutableStateOf("") }
-    var holidayConflictMessage by remember { mutableStateOf<String?>(null) }
+
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var kind by rememberSaveable { mutableStateOf(LeaveKind.CASUAL) }
+    var startDate by rememberSaveable { mutableStateOf(today.plusDays(1).toString()) }
+    var endDate by rememberSaveable { mutableStateOf(today.plusDays(1).toString()) }
+    var isHalfDay by rememberSaveable { mutableStateOf(false) }
+    var firstHalf by rememberSaveable { mutableStateOf(true) }
+    var reason by rememberSaveable { mutableStateOf("") }
+    var holidayConflict by remember { mutableStateOf<String?>(null) }
     var showPastDateDialog by remember { mutableStateOf(false) }
     var leaveToCancel by remember { mutableStateOf<LeaveDto?>(null) }
-    var resetSliderTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(session.token) {
-        viewModel.loadHistory(session)
-    }
+    val start = LocalDate.parse(startDate)
+    val end = if (isHalfDay) start else LocalDate.parse(endDate)
+    val managerName = state.managerName?.takeIf { it.isNotBlank() } ?: session.managerName.takeIf { it.isNotBlank() }
 
+    LaunchedEffect(session.token) { viewModel.loadHistory(session) }
+
+    // Default to a type that still has days left
     LaunchedEffect(state.balance) {
-        val balance = state.balance
-        if (balance != null) {
-            val casualLeft = balance.casual?.balance ?: 0f
-            val sickLeft = balance.sick?.balance ?: 0f
-            if (casualLeft <= 0f && sickLeft <= 0f) {
-                leaveType = "Loss of Pay"
-            } else if (leaveType.contains("Casual", ignoreCase = true) && casualLeft <= 0f) {
-                leaveType = if (sickLeft > 0f) "Sick Leave" else "Loss of Pay"
-            } else if (leaveType.contains("Sick", ignoreCase = true) && sickLeft <= 0f) {
-                leaveType = if (casualLeft > 0f) "Casual Leave" else "Loss of Pay"
-            }
+        val b = state.balance ?: return@LaunchedEffect
+        val casual = b.casual?.balance ?: 0f
+        val sick = b.sick?.balance ?: 0f
+        kind = when {
+            kind == LeaveKind.CASUAL && casual > 0f -> LeaveKind.CASUAL
+            kind == LeaveKind.SICK && sick > 0f -> LeaveKind.SICK
+            casual > 0f -> LeaveKind.CASUAL
+            sick > 0f -> LeaveKind.SICK
+            else -> LeaveKind.LOP
         }
     }
 
-    // Reset screen to initial state when leave submission succeeds
+    // After a successful request: back to the overview with a fresh form
     LaunchedEffect(state.successMessage) {
-        if (state.successMessage != null) {
-            val casualLeft = state.balance?.casual?.balance ?: 0f
-            val sickLeft = state.balance?.sick?.balance ?: 0f
-            leaveType = when {
-                casualLeft > 0f -> "Casual Leave"
-                sickLeft > 0f -> "Sick Leave"
-                else -> "Loss of Pay"
-            }
-            selectedStartDate = today
-            selectedEndDate = today.plusDays(1)
+        if (state.successMessage != null && step != 0) {
+            step = 0
+            startDate = today.plusDays(1).toString()
+            endDate = today.plusDays(1).toString()
             isHalfDay = false
-            selectedSession = "First Half"
+            firstHalf = true
             reason = ""
-            holidayConflictMessage = null
-            showPastDateDialog = false
-            resetSliderTrigger++
         }
-    }
-
-    if (holidayConflictMessage != null) {
-        SkyTrackDialog(
-            title = "Public Holiday Selected",
-            message = holidayConflictMessage.orEmpty(),
-            icon = Icons.Rounded.EventBusy,
-            type = SkyTrackDialogType.WARNING,
-            confirmText = "OK",
-            onConfirm = { holidayConflictMessage = null },
-            onDismissRequest = { holidayConflictMessage = null }
-        )
     }
 
     val performSubmit = {
-        val rangeStart = selectedStartDate
-        val rangeEnd = if (isHalfDay) selectedStartDate else selectedEndDate
-
-        val finalFrom = rangeStart.toString()
-        val finalTo = rangeEnd.toString()
+        val session0 = if (firstHalf) "First Half" else "Second Half"
         val finalReason = if (isHalfDay) {
-            if (reason.isBlank()) "Half Day ($selectedSession)" else "$reason ($selectedSession)"
+            if (reason.isBlank()) "Half Day ($session0)" else "${reason.trim()} ($session0)"
         } else {
-            if (reason.isBlank()) "Leave Application" else reason
+            reason.trim().ifBlank { "Leave Application" }
         }
-
         viewModel.submit(
             session = session,
-            from = finalFrom,
-            to = finalTo,
-            type = if (isHalfDay) "$leaveType (Half Day)" else leaveType,
+            from = start.toString(),
+            to = end.toString(),
+            type = if (isHalfDay) "${kind.apiName} (Half Day)" else kind.apiName,
             reason = finalReason
         )
     }
 
-    if (showPastDateDialog) {
+    // Dialogs
+    holidayConflict?.let { message ->
         SkyTrackDialog(
-            title = "Past Date Selected",
-            message = "You are applying for leave on a past date. Do you want to proceed?",
-            icon = Icons.Rounded.History,
+            title = "Public holiday selected",
+            message = message,
             type = SkyTrackDialogType.WARNING,
-            confirmText = "Submit",
-            dismissText = "Cancel",
-            onConfirm = {
-                showPastDateDialog = false
-                performSubmit()
-            },
-            onDismiss = {
-                showPastDateDialog = false
-                resetSliderTrigger++
-            },
-            onDismissRequest = {
-                showPastDateDialog = false
-                resetSliderTrigger++
-            }
+            confirmText = "Change dates",
+            onConfirm = { holidayConflict = null },
+            onDismissRequest = { holidayConflict = null }
         )
     }
-
+    if (showPastDateDialog) {
+        SkyTrackDialog(
+            title = "Past date selected",
+            message = "You are applying for leave on a past date. Do you want to send it?",
+            type = SkyTrackDialogType.WARNING,
+            confirmText = "Submit request",
+            dismissText = "Cancel",
+            onConfirm = { showPastDateDialog = false; performSubmit() },
+            onDismiss = { showPastDateDialog = false }
+        )
+    }
     if (state.error != null) {
         SkyTrackDialog(
             title = "SkyTrack",
             message = state.error.orEmpty(),
             type = SkyTrackDialogType.ERROR,
-            confirmText = "OK",
-            onConfirm = {
-                viewModel.clearMessages()
-                resetSliderTrigger++
-                viewModel.loadHistory(session)
-            },
-            onDismissRequest = {
-                viewModel.clearMessages()
-                resetSliderTrigger++
-                viewModel.loadHistory(session)
-            }
+            onConfirm = viewModel::clearMessages,
+            onDismissRequest = viewModel::clearMessages
         )
     }
-
-    if (leaveToCancel != null) {
-        val target = leaveToCancel!!
-        val dateText = if (!target.from.isNullOrBlank() && !target.to.isNullOrBlank() && target.from != target.to) {
-            "${leaveDateLabel(target.from)} to ${leaveDateLabel(target.to)}"
-        } else {
-            target.from?.let { leaveDateLabel(it) } ?: "the selected date"
-        }
+    leaveToCancel?.let { target ->
         SkyTrackDialog(
-            title = "Cancel Leave Request",
-            message = "Are you sure you want to cancel your ${leaveTypeLabel(target.type)} request for $dateText?",
-            icon = Icons.Rounded.Close,
-            type = SkyTrackDialogType.WARNING,
-            confirmText = "Yes, Cancel",
-            dismissText = "Keep Request",
-            onConfirm = {
-                val toCancel = leaveToCancel
-                leaveToCancel = null
-                if (toCancel != null) {
-                    viewModel.cancelLeave(session, toCancel)
-                }
-            },
-            onDismiss = { leaveToCancel = null },
-            onDismissRequest = { leaveToCancel = null }
+            title = "Cancel this leave request?",
+            message = "${typeLabel(target.type)} · ${rangeLabel(target)} · ${daysLabel(target.leaveDays)}",
+            confirmText = "Yes, cancel",
+            dismissText = "Keep request",
+            onConfirm = { viewModel.cancelLeave(session, target); leaveToCancel = null },
+            onDismiss = { leaveToCancel = null }
         )
     }
 
+    when (step) {
+        1 -> {
+            BackHandler { step = 0 }
+            ApplyStepOne(
+                kind = kind,
+                onKind = { kind = it },
+                balance = state.balance,
+                start = start,
+                end = end,
+                isHalfDay = isHalfDay,
+                firstHalf = firstHalf,
+                holidays = state.holidays,
+                onDates = { s, e -> startDate = s.toString(); endDate = e.toString() },
+                onHalfDay = { isHalfDay = it; if (it) endDate = startDate },
+                onFirstHalf = { firstHalf = it },
+                onBack = { step = 0 },
+                onContinue = {
+                    val conflicts = state.holidays.filter { it.date in start..end }
+                    if (conflicts.isNotEmpty()) {
+                        holidayConflict = "Leave can't include a public holiday: " +
+                            conflicts.joinToString { "${it.name} (${it.date.format(DAY_LABEL)})" } + ". Please change your dates."
+                    } else {
+                        step = 2
+                    }
+                }
+            )
+            return
+        }
+        2 -> {
+            BackHandler { step = 1 }
+            ApplyStepTwo(
+                kind = kind,
+                start = start,
+                end = end,
+                days = workingDays(start, end, state.holidays, isHalfDay),
+                isHalfDay = isHalfDay,
+                firstHalf = firstHalf,
+                reason = reason,
+                onReason = { reason = it },
+                managerName = managerName,
+                submitting = state.isSubmitting,
+                onBack = { step = 1 },
+                onSubmit = { if (start.isBefore(today)) showPastDateDialog = true else performSubmit() }
+            )
+            return
+        }
+    }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(com.skypass.skytrack.ui.components.Glass.PageColor)
+    // Overview
+    Box(Modifier.fillMaxSize().background(c.bg)) {
+        PullToRefreshBox(
+            isRefreshing = state.isLoading && state.leaves.isNotEmpty(),
+            onRefresh = { viewModel.loadHistory(session) },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 180.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                SkyScreenTitle("Leave")
+
+                state.successMessage?.let { msg ->
+                    val submitted = msg.contains("submitted", ignoreCase = true)
+                    Notice(
+                        title = if (submitted) "Leave requested. You'll be notified when it's decided." else "Leave request cancelled.",
+                        subtitle = if (submitted) managerName?.let { "$it has been notified." } else "Your balance has been updated.",
+                        onDismiss = viewModel::clearMessages
+                    )
+                }
+
+                LeaveAvailableHero(state.balance)
+
+                SkySectionTitle("Balances")
+                BalanceCard(LeaveKind.CASUAL, state.balance?.casual, highlight = true)
+                BalanceCard(LeaveKind.SICK, state.balance?.sick, highlight = false)
+                SkyCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconCircle(SkyIcons.wallet, c.surface2, c.text, size = 44.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Loss of pay", style = SkyType.sectionTitle, color = c.text)
+                            Text("Unpaid. Always available.", style = SkyType.subtitle, color = c.text2)
+                        }
+                    }
+                }
+
+                HolidaysPanel(state.holidays)
+
+                SkySectionTitle("My requests")
+                when {
+                    state.isLoading && state.leaves.isEmpty() -> Text("Loading your requests…", style = SkyType.body, color = c.text2)
+                    state.leaves.isEmpty() -> SkyCard {
+                        Text("No leave requests yet.", style = SkyType.body, color = c.text2)
+                    }
+                    else -> state.leaves.forEach { leave ->
+                        RequestCard(
+                            leave = leave,
+                            managerName = managerName,
+                            cancelling = state.isCancelling && state.cancellingLeaveId == (leave.requestId ?: leave.id),
+                            onCancel = { leaveToCancel = leave }
+                        )
+                    }
+                }
+                Text("Pull down to refresh", style = SkyType.caption, color = c.text3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        // Footer action above the navigation pill
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().background(c.bg).padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                SkyPrimaryButton("Apply for leave", onClick = { viewModel.clearMessages(); step = 1 }, icon = SkyIcons.plus, height = 56.dp)
+            }
+            SkyTrackBottomNavigationDock(
+                currentTab = SkyTrackNavTab.LEAVES,
+                modifier = Modifier.background(c.bg),
+                onHomeClick = onNavigateHome,
+                onLeavesClick = { },
+                onAnalyticsClick = onNavigateStatistics,
+                onProfileClick = onNavigateProfile
+            )
+        }
+    }
+}
+
+// ---------------- Overview parts ----------------
+
+@Composable
+private fun Notice(title: String, subtitle: String?, onDismiss: () -> Unit) {
+    val c = SkyTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.successSoft).clickable(onClick = onDismiss).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        com.skypass.skytrack.ui.components.GlassBackdrop(Modifier.matchParentSize())
+        SkyIcon(SkyIcons.check, c.success)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = SkyType.button14, color = c.text)
+            if (subtitle != null) Text(subtitle, style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal), color = c.text2)
+        }
+    }
+}
+
+@Composable
+private fun LeaveAvailableHero(balance: com.skypass.skytrack.data.remote.LeaveBalanceDataDto?) {
+    val h = HeroColors
+    val casual = balance?.casual
+    val sick = balance?.sick
+    val available = (casual?.balance ?: 0f) + (sick?.balance ?: 0f)
+    HeroCard {
+        Text("Leave available", style = SkyType.subtitle, color = h.text2)
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (balance == null) "—" else formatDays(available), style = SkyType.clock.copy(fontSize = SkyType.clock.fontSize * 1.13f), color = h.text)
+            Text("paid days", style = SkyType.body.copy(fontSize = SkyType.sectionTitle.fontSize), color = h.text2, modifier = Modifier.padding(bottom = 9.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeroMini("Casual", casual, Modifier.weight(1f))
+            HeroMini("Sick", sick, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HeroMini(label: String, item: LeaveBalanceItemDto?, modifier: Modifier) {
+    val h = HeroColors
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(HeroGlass)
+            .border(1.dp, HeroGlassBorder, RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(label, style = SkyType.caption, color = h.text2)
+        Text(if (item == null) "—" else "${formatDays(item.balance ?: 0f)} of ${formatDays(totalOf(item))}", style = SkyType.button17.copy(fontWeight = FontWeight.Bold), color = h.text)
+    }
+}
+
+@Composable
+private fun BalanceCard(kind: LeaveKind, item: LeaveBalanceItemDto?, highlight: Boolean) {
+    val c = SkyTheme.colors
+    val total = totalOf(item)
+    val used = item?.used ?: 0f
+    val left = item?.balance ?: (total - used)
+    SkyCard(verticalSpacing = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconCircle(kind.icon, if (highlight) c.redSoft else c.surface2, if (highlight) c.red else c.text, size = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(kind.label, style = SkyType.sectionTitle, color = c.text)
+                Text("${formatDays(used)} of ${formatDays(total)} used", style = SkyType.subtitle, color = c.text2)
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(formatDays(left), style = SkyType.screenTitle, color = if (highlight) c.red else c.text)
+                Text("left", style = SkyType.caption, color = c.text2, modifier = Modifier.padding(bottom = 5.dp))
+            }
+        }
+        SkyProgressBar(if (total > 0f) used / total else 0f)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MiniStat("Total", formatDays(total), Modifier.weight(1f))
+            MiniStat("Used", formatDays(used), Modifier.weight(1f))
+            MiniStat("Available", formatDays(left), Modifier.weight(1f), valueColor = if (highlight) c.red else c.text)
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String, modifier: Modifier, valueColor: Color = SkyTheme.colors.text) {
+    val c = SkyTheme.colors
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(c.surface2).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(label, style = SkyType.caption, color = c.text2)
+        Text(value, style = SkyType.stat, color = valueColor)
+    }
+}
+
+@Composable
+private fun HolidaysPanel(holidays: List<PublicHoliday>) {
+    val c = SkyTheme.colors
+    val today = LocalDate.now()
+    val next = holidays.filter { !it.date.isBefore(today) }.minByOrNull { it.date }
+    val previous = holidays.filter { it.date.isBefore(today) }.maxByOrNull { it.date }
+    val thisMonth = holidays.filter { YearMonth.from(it.date) == YearMonth.from(today) }
+    SoftPanel(title = "Public holidays", trailing = { SkyIcon(SkyIcons.calendar, c.red, size = 18.dp) }) {
+        if (next == null && previous == null) {
+            Text("No public holidays published yet.", style = SkyType.body, color = c.text2)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HolidayTile("Next", next, Modifier.weight(1f))
+                HolidayTile("Previous", previous, Modifier.weight(1f))
+            }
+        }
+        if (thisMonth.size > 1) {
+            Text(
+                "This month: " + thisMonth.sortedBy { it.date }.joinToString { "${it.name} (${it.date.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))})" },
+                style = SkyType.caption,
+                color = c.text2
+            )
+        }
+    }
+}
+
+@Composable
+private fun HolidayTile(label: String, holiday: PublicHoliday?, modifier: Modifier) {
+    val c = SkyTheme.colors
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(c.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, style = SkyType.caption, color = c.text2)
+        Text(holiday?.name ?: "—", style = SkyType.sectionTitle, color = c.text, maxLines = 2)
+        Text(holiday?.date?.format(DAY_LABEL) ?: "", style = SkyType.subtitle, color = c.text2)
+    }
+}
+
+@Composable
+private fun RequestCard(leave: LeaveDto, managerName: String?, cancelling: Boolean, onCancel: () -> Unit) {
+    val c = SkyTheme.colors
+    val status = leave.status?.trim()?.lowercase().orEmpty()
+    val (label, tone) = when {
+        status.contains("approved") -> "Approved" to BadgeTone.SUCCESS
+        status.contains("reject") -> "Rejected" to BadgeTone.DANGER
+        status.contains("cancel") -> "Cancelled" to BadgeTone.NEUTRAL
+        else -> "Pending" to BadgeTone.WARNING
+    }
+    val isPending = status.isBlank() || status.contains("pending")
+    SkyCard(verticalSpacing = 10.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(typeLabel(leave.type), style = SkyType.rowTitle, color = c.text, modifier = Modifier.weight(1f))
+            SkyStatusBadge(label, tone)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(rangeLabel(leave), style = SkyType.cardTitle.copy(letterSpacing = SkyType.body.letterSpacing), color = c.text)
+            Text("${daysLabel(leave.leaveDays)} · ${partLabel(leave)}", style = SkyType.subtitle, color = c.text2)
+        }
+        val details = buildList {
+            if (status.contains("approved") && (leave.paidLeaveDays != null || leave.lopDays != null)) {
+                add("${formatDays(leave.paidLeaveDays ?: 0f)} ${dayWord(leave.paidLeaveDays)} paid · ${formatDays(leave.lopDays ?: 0f)} unpaid")
+            }
+            leave.managerComment?.takeIf { it.isNotBlank() }?.let { add("${managerName ?: "Admin"}: \"${it.trim()}\"") }
+            leave.reason?.takeIf { it.isNotBlank() && it != "Leave Application" }?.let { add("Reason: ${it.trim()}") }
+        }
+        if (details.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface2).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                details.forEach { Text(it, style = SkyType.subtitle.copy(lineHeight = SkyType.subtitleMedium.lineHeight), color = c.text2) }
+            }
+        }
+        if (isPending) {
+            SkyOutlineButton(
+                if (cancelling) "Cancelling…" else "Cancel request",
+                onClick = onCancel,
+                loading = cancelling,
+                textColor = c.red,
+                height = 46.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ---------------- Apply: step 1 ----------------
+
+@Composable
+private fun ApplyScaffold(
+    step: Int,
+    stepLabel: String,
+    onBack: () -> Unit,
+    footer: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val c = SkyTheme.colors
+    Box(Modifier.fillMaxSize().background(c.bg).imePadding()) {
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .padding(bottom = 110.dp) // Room for docked navigation bar
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 110.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Bar: Back Arrow, Title, Subtitle
-            LeaveTopBar(onBack = onBack)
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Employee Context Sub-Header
-            EmployeeContextSubHeader(
-                name = session.name,
-                employeeId = session.employeeId,
-                role = session.role
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Leave Balances Overview (3 Horizontal Cards)
-            LeaveBalancesSection(
-                currentMonth = currentMonth,
-                balance = state.balance,
-                leaves = state.leaves
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Main Leave Configuration Card
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Step Pill Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 6.dp, height = 16.dp)
-                                    .clip(CircleShape)
-                                    .background(BrandRed)
-                            )
-                            Text(
-                                text = "Select Leave Type",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Slate900
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(BrandLightRed)
-                                .border(1.dp, BrandRedBorder, CircleShape)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "Step 1 of 2",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = BrandRed
-                            )
-                        }
-                    }
-
-                    // Leave Type Selector Group
-                    LeaveTypeSelector(
-                        selectedType = leaveType,
-                        isCasualEnabled = isCasualAvailable,
-                        isSickEnabled = isSickAvailable,
-                        onTypeSelected = { leaveType = it }
-                    )
-
-                    // Custom Calendar Container (Includes Holidays, Duration switch, and Selection summary)
-                    LeaveCalendarSection(
-                        currentMonth = currentMonth,
-                        remoteHolidays = state.holidays,
-                        onPreviousMonth = { currentMonth = currentMonth.minusMonths(1) },
-                        onNextMonth = { currentMonth = currentMonth.plusMonths(1) },
-                        selectedStartDate = selectedStartDate,
-                        selectedEndDate = if (isHalfDay) selectedStartDate else selectedEndDate,
-                        isHalfDay = isHalfDay,
-                        onToggleHalfDay = { isHalfDay = !isHalfDay },
-                        selectedSession = selectedSession,
-                        onSessionSelected = { selectedSession = it },
-                        onDateClicked = { clickedDate ->
-                            if (isHalfDay) {
-                                selectedStartDate = clickedDate
-                                selectedEndDate = clickedDate
-                            } else {
-                                if (selectedStartDate != selectedEndDate) {
-                                    // Start a fresh range
-                                    selectedStartDate = clickedDate
-                                    selectedEndDate = clickedDate
-                                } else {
-                                    if (clickedDate < selectedStartDate) {
-                                        selectedStartDate = clickedDate
-                                    } else {
-                                        selectedEndDate = clickedDate
-                                    }
-                                }
-                            }
-                        }
-                    )
-
-                    // Reason for Leave Input with Quick Tags
-                    LeaveReasonInput(
-                        reason = reason,
-                        onReasonChange = { if (it.length <= 150) reason = it },
-                        onTagSelected = { tag ->
-                            reason = if (reason.isBlank()) tag else "$reason, $tag"
-                        }
-                    )
-
-                    // Approver Handover Note
-                    val effectiveManager = state.managerName?.takeIf { it.isNotBlank() } ?: session.managerName
-                    ApproverHandoverCard(managerName = effectiveManager)
+            SkyTopBar("Apply for leave", onBack = onBack)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stepLabel, style = SkyType.subtitleMedium, color = c.text2)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.red))
+                    Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (step >= 2) c.red else c.border))
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Slide-To-Submit Action Slider
-            SwipeToSubmitSlider(
-                isLoading = state.isSubmitting,
-                resetTrigger = resetSliderTrigger,
-                onSubmit = {
-                    val rangeStart = selectedStartDate
-                    val rangeEnd = if (isHalfDay) selectedStartDate else selectedEndDate
-
-                    // Check if any public holiday falls in the requested range
-                    val conflictingHolidays = state.holidays.filter { holiday ->
-                        holiday.date in rangeStart..rangeEnd
-                    }
-
-                    if (conflictingHolidays.isNotEmpty()) {
-                        val holidayNames = conflictingHolidays.joinToString { "${it.name} (${it.date})" }
-                        holidayConflictMessage = "Cannot apply leave on a public holiday: $holidayNames. Please adjust your dates."
-                        resetSliderTrigger++
-                        return@SwipeToSubmitSlider
-                    }
-
-                    // Check if applying for a past date
-                    if (rangeStart < today) {
-                        showPastDateDialog = true
-                        return@SwipeToSubmitSlider
-                    }
-
-                    performSubmit()
-                }
-            )
-
-            // Success Card Feedback
-//            AnimatedVisibility(visible = state.successMessage != null) {
-//                Spacer(modifier = Modifier.height(12.dp))
-//                SubmissionSuccessCard(message = state.successMessage.orEmpty())
-//            }
-
-            // Recent Leaves History
-            if (state.leaves.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(20.dp))
-                RecentLeaveHistorySection(
-                    leaves = state.leaves,
-                    isCancelling = state.isCancelling,
-                    cancellingLeaveId = state.cancellingLeaveId,
-                    onCancelLeave = { leaveToCancel = it }
-                )
-            }
+            content()
         }
-
-        // Floating Bottom Navigation Dock (Active on Leaves)
-        LeaveBottomNavigationDock(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
-            onHomeClick = onNavigateHome,
-            onAnalyticsClick = onNavigateStatistics,
-            onProfileClick = onNavigateProfile
-        )
-
-        // SkyTrack Global Loading Dialog (Initial data loading)
-        com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay(
-            visible = state.isLoading
-        )
-    }
-}
-
-// -------------------------------------------------------------
-// TOP BAR
-// -------------------------------------------------------------
-@Composable
-private fun LeaveTopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            GlassSurface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(16.dp),
-                onClick = onBack
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Slate700,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Column {
-                Text(
-                    text = "TIME OFF",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate400,
-                    letterSpacing = 0.8.sp
-                )
-                Text(
-                    text = "Apply Leave",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900,
-                    letterSpacing = (-0.4).sp
-                )
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// EMPLOYEE CONTEXT SUB-HEADER
-// -------------------------------------------------------------
-@Composable
-private fun EmployeeContextSubHeader(
-    name: String,
-    employeeId: String,
-    role: String
-) {
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Pulse Green Dot
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Emerald500)
-                )
-
-                Text(
-                    text = if (name.isNotBlank()) name else "Employee",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900
-                )
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Slate100)
-                        .border(1.dp, Slate200.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = if (employeeId.isNotBlank()) employeeId else "",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Slate600
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Slate50)
-                    .border(1.dp, Slate200.copy(alpha = 0.6f), CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = if (role.isNotBlank()) role else "Employee",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Slate500
-                )
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// LEAVE BALANCES OVERVIEW (3 CARDS)
-// -------------------------------------------------------------
-@Composable
-private fun LeaveBalancesSection(
-    currentMonth: YearMonth,
-    balance: com.skypass.skytrack.data.remote.LeaveBalanceDataDto?,
-    leaves: List<LeaveDto> = emptyList()
-) {
-    val monthName = remember(currentMonth) {
-        currentMonth.format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH))
-    }
-
-    // Safely format float without trailing .0 if integer
-    val formatValue = { value: Float? ->
-        if (value == null) "0"
-        else if (value % 1.0f == 0.0f) value.toInt().toString()
-        else String.format(Locale.US, "%.1f", value)
-    }
-
-    val casualBalance = formatValue(balance?.casual?.balance)
-    val casualUsed = formatValue(balance?.casual?.used)
-    
-    val sickBalance = formatValue(balance?.sick?.balance)
-    val sickUsed = formatValue(balance?.sick?.used)
-
-    // Calculate dynamic Loss of Pay (LOP) days taken
-    val lopUsed = remember(leaves, currentMonth) {
-        val monthPrefix = currentMonth.toString() // e.g. "2026-10"
-        leaves
-            .filter {
-                val isLopType = it.type?.contains("Loss of Pay", ignoreCase = true) == true ||
-                        it.type?.contains("lop", ignoreCase = true) == true ||
-                        (it.lopDays != null && it.lopDays > 0f)
-                val isApproved = it.status.equals("approved", ignoreCase = true)
-                val isCurrentMonth = it.from?.startsWith(monthPrefix) == true || it.to?.startsWith(monthPrefix) == true
-                isLopType && isApproved && isCurrentMonth
-            }
-            .sumOf { (it.lopDays ?: it.leaveDays ?: 1f).toDouble() }
-    }
-    val lopDisplay = if (lopUsed % 1.0 == 0.0) lopUsed.toInt().toString() else String.format(Locale.US, "%.1f", lopUsed)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Card 1: Casual
-        BalanceCard(
-            title = "CASUAL",
-            icon = Icons.Rounded.BeachAccess,
-            iconTint = BrandRed,
-            count = casualBalance.padStart(2, '0'),
-            countColor = BrandRed,
-            statusLabel = "Available",
-            footerLeft = "Used",
-            footerRight = casualUsed,
-            footerBadgeBg = Amber50,
-            footerBadgeText = Amber600,
-            minWidth = 145
-        )
-
-        // Card 2: Sick
-        BalanceCard(
-            title = "SICK",
-            icon = Icons.Rounded.Medication,
-            iconTint = Teal600,
-            count = sickBalance.padStart(2, '0'),
-            countColor = Slate900,
-            statusLabel = "Available",
-            footerLeft = "Used",
-            footerRight = sickUsed,
-            footerBadgeBg = Emerald50,
-            footerBadgeText = Emerald600,
-            minWidth = 145
-        )
-
-        // Card 3: Loss of Pay
-        BalanceCard(
-            title = "LOP",
-            icon = Icons.Rounded.EventBusy,
-            iconTint = Slate400,
-            count = lopDisplay.padStart(2, '0'),
-            countColor = Slate900,
-            statusLabel = "Taken ($monthName)",
-            footerLeft = "Quota",
-            footerRight = "Standard",
-            footerBadgeBg = Color.Transparent,
-            footerBadgeText = Slate500,
-            minWidth = 135
-        )
-    }
-}
-
-@Composable
-private fun BalanceCard(
-    title: String,
-    icon: ImageVector,
-    iconTint: Color,
-    count: String,
-    countColor: Color,
-    statusLabel: String,
-    footerLeft: String,
-    footerRight: String,
-    footerBadgeBg: Color,
-    footerBadgeText: Color,
-    minWidth: Int
-) {
-    GlassSurface(
-        modifier = Modifier.width(minWidth.dp),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate400,
-                    letterSpacing = 0.8.sp
-                )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Count
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = count,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = countColor,
-                    lineHeight = 30.sp
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "days",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Slate400,
-                    modifier = Modifier.padding(bottom = 3.dp)
-                )
-            }
-
-            Text(
-                text = statusLabel,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Slate600
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Footer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Slate100)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = footerLeft,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Slate400
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(footerBadgeBg)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = footerRight,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = footerBadgeText
-                    )
-                }
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// LEAVE TYPE SELECTOR
-// -------------------------------------------------------------
-@Composable
-private fun LeaveTypeSelector(
-    selectedType: String,
-    isCasualEnabled: Boolean = true,
-    isSickEnabled: Boolean = true,
-    onTypeSelected: (String) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LeaveTypeOptionButton(
-            title = "Casual (CL)",
-            icon = Icons.Rounded.BeachAccess,
-            isSelected = selectedType.contains("Casual", ignoreCase = true),
-            enabled = isCasualEnabled,
-            onClick = { onTypeSelected("Casual Leave") },
-            modifier = Modifier.weight(1f)
-        )
-        LeaveTypeOptionButton(
-            title = "Sick (SL)",
-            icon = Icons.Rounded.MedicalServices,
-            isSelected = selectedType.contains("Sick", ignoreCase = true),
-            enabled = isSickEnabled,
-            onClick = { onTypeSelected("Sick Leave") },
-            modifier = Modifier.weight(1f)
-        )
-        LeaveTypeOptionButton(
-            title = "Loss of Pay",
-            icon = Icons.Rounded.MoneyOff,
-            isSelected = selectedType.contains("Loss", ignoreCase = true) || selectedType.contains("LOP", ignoreCase = true),
-            enabled = true,
-            onClick = { onTypeSelected("Loss of Pay") },
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun LeaveTypeOptionButton(
-    title: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val targetBgColor = when {
-        !enabled -> Slate100
-        isSelected -> BrandRed
-        else -> Slate50
-    }
-    val targetContentColor = when {
-        !enabled -> Slate400
-        isSelected -> Color.White
-        else -> Slate600
-    }
-    val targetBorderColor = when {
-        !enabled -> Slate200
-        isSelected -> BrandRed
-        else -> Slate100
-    }
-
-    val bgColor by animateColorAsState(
-        targetValue = targetBgColor,
-        animationSpec = tween(150),
-        label = "btnBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = targetContentColor,
-        animationSpec = tween(150),
-        label = "btnContent"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = targetBorderColor,
-        animationSpec = tween(150),
-        label = "btnBorder"
-    )
-
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .height(64.dp)
-            .then(
-                if (isSelected && enabled) Modifier.tintedGlass(RoundedCornerShape(16.dp), BrandRed)
-                else Modifier.glass(RoundedCornerShape(16.dp), elevation = if (enabled) 3.dp else 0.dp)
-            ),
-        shape = RoundedCornerShape(16.dp),
-        color = if (enabled) Color.Transparent else bgColor.copy(alpha = 0.5f)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = contentColor,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// CUSTOM CALENDAR MATRIX WITH HOLIDAYS & INTEGRATED DURATION
-// -------------------------------------------------------------
-@Composable
-private fun LeaveCalendarSection(
-    currentMonth: YearMonth,
-    remoteHolidays: List<PublicHoliday> = emptyList(),
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    selectedStartDate: LocalDate,
-    selectedEndDate: LocalDate,
-    isHalfDay: Boolean,
-    onToggleHalfDay: () -> Unit,
-    selectedSession: String,
-    onSessionSelected: (String) -> Unit,
-    onDateClicked: (LocalDate) -> Unit
-) {
-    val monthTitle = remember(currentMonth) {
-        currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-    }
-    val holidays = remember(currentMonth, remoteHolidays) {
-        getHolidaysForMonth(currentMonth, remoteHolidays)
-    }
-    val holidayDates = remember(holidays) { holidays.map { it.date }.toSet() }
-    var holidayIndex by remember(currentMonth, holidays) { mutableIntStateOf(0) }
-
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        elevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            // Month Header with Prev/Next buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .glass(RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CalendarMonth,
-                            contentDescription = "Month",
-                            tint = BrandRed,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Text(
-                        text = monthTitle,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Slate900
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    GlassSurface(
-                        modifier = Modifier.size(28.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        onClick = onPreviousMonth
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronLeft,
-                                contentDescription = "Prev",
-                                tint = Slate700,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    GlassSurface(
-                        modifier = Modifier.size(28.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        onClick = onNextMonth
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Next",
-                                tint = Slate700,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Weekday Headers: M, T, W, T, F, S, S (Sunday in Red)
-            val weekDays = listOf("M", "T", "W", "T", "F", "S", "S")
-            Row(modifier = Modifier.fillMaxWidth()) {
-                weekDays.forEachIndexed { index, dayLetter ->
-                    Text(
-                        text = dayLetter,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (index == 6) BrandRed else Slate400
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Days Matrix (7 columns)
-            val firstDayOfWeek = currentMonth.atDay(1).dayOfWeek.value // 1 = Mon ... 7 = Sun
-            val daysInMonth = currentMonth.lengthOfMonth()
-            val prevMonth = currentMonth.minusMonths(1)
-            val daysInPrevMonth = prevMonth.lengthOfMonth()
-
-            val totalLeading = firstDayOfWeek - 1
-            val totalCells = ((totalLeading + daysInMonth + 6) / 7) * 7
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (row in 0 until (totalCells / 7)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        for (col in 0 until 7) {
-                            val cellIndex = row * 7 + col
-                            val dayNumber = cellIndex - totalLeading + 1
-
-                            if (dayNumber in 1..daysInMonth) {
-                                val thisDate = currentMonth.atDay(dayNumber)
-                                val isHoliday = holidayDates.contains(thisDate)
-                                val isStart = thisDate == selectedStartDate
-                                val isEnd = thisDate == selectedEndDate
-                                val isInRange = !isHalfDay && thisDate > selectedStartDate && thisDate < selectedEndDate
-                                val isSelected = isStart || isEnd
-                                val isSunday = (col == 6)
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .padding(horizontal = if (isSelected || isInRange) 0.5.dp else 2.dp)
-                                        .clip(
-                                            when {
-                                                isStart && isEnd -> RoundedCornerShape(12.dp)
-                                                isStart -> RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
-                                                isEnd -> RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
-                                                isInRange -> RoundedCornerShape(0.dp)
-                                                else -> RoundedCornerShape(8.dp)
-                                            }
-                                        )
-                                        .background(
-                                            when {
-                                                isSelected -> BrandRed
-                                                isInRange -> BrandLightRed
-                                                else -> Color.Transparent
-                                            }
-                                        )
-                                        .clickable { onDateClicked(thisDate) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = dayNumber.toString(),
-                                            fontSize = 12.sp,
-                                            fontWeight = if (isSelected || isInRange) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = when {
-                                                isSelected -> Color.White
-                                                isInRange -> BrandRed
-                                                isHoliday -> BrandRed
-                                                isSunday -> BrandRed
-                                                else -> Slate700
-                                            }
-                                        )
-                                        if (isHoliday) {
-                                            Spacer(modifier = Modifier.height(1.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(4.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (isSelected) Color.White else BrandRed)
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                // Muted Overflow Days
-                                val overflowDay = if (dayNumber <= 0) {
-                                    daysInPrevMonth + dayNumber
-                                } else {
-                                    dayNumber - daysInMonth
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = overflowDay.toString(),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Slate300
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Public Holiday Banner & Legend
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Slate200.copy(alpha = 0.6f))
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Holiday Banner Pill
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 0.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = BrandLightRed,
-                    border = BorderStroke(1.dp, BrandRedBorder.copy(alpha = 0.7f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f, fill = false),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(BrandRed)
-                            )
-                            if (holidays.isNotEmpty()) {
-                                val safeIndex = holidayIndex.coerceIn(0, holidays.size - 1)
-                                val currentHoliday = holidays[safeIndex]
-                                val holidayDateStr = currentHoliday.date.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "Public Holiday: ",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = BrandRedHover
-                                    )
-                                    Text(
-                                        text = "$holidayDateStr (${currentHoliday.name})",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = BrandRed,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = "No public holidays this month",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Slate600
-                                )
-                            }
-                        }
-
-                        if (holidays.size > 1) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable {
-                                            holidayIndex = if (holidayIndex > 0) holidayIndex - 1 else holidays.size - 1
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ChevronLeft,
-                                        contentDescription = "Previous Holiday",
-                                        tint = Amber800,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-
-                                Text(
-                                    text = "${holidayIndex.coerceIn(0, holidays.size - 1) + 1} of ${holidays.size}",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Amber900,
-                                    modifier = Modifier.padding(horizontal = 2.dp)
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable {
-                                            holidayIndex = if (holidayIndex < holidays.size - 1) holidayIndex + 1 else 0
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ChevronRight,
-                                        contentDescription = "Next Holiday",
-                                        tint = Amber800,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-//                // Legend
-//                Row(
-//                    verticalAlignment = Alignment.CenterVertically,
-//                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-//                ) {
-//                    Box(
-//                        modifier = Modifier
-//                            .size(6.dp)
-//                            .clip(CircleShape)
-//                            .background(Amber500)
-//                    )
-//                    Text(
-//                        text = "Holiday",
-//                        fontSize = 10.sp,
-//                        fontWeight = FontWeight.SemiBold,
-//                        color = Slate400
-//                    )
-//                }
-            }
-
-            // Leave Duration Section & Half Day Switch
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Slate200.copy(alpha = 0.6f))
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Timelapse,
-                        contentDescription = "Duration",
-                        tint = Slate400,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "LEAVE DURATION",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Slate500,
-                        letterSpacing = 0.8.sp
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Half Day",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Slate600
-                    )
-
-                    // Custom Switch
-                    Box(
-                        modifier = Modifier
-                            .size(width = 40.dp, height = 20.dp)
-                            .clip(CircleShape)
-                            .background(if (isHalfDay) BrandRed else Slate200)
-                            .clickable(onClick = onToggleHalfDay)
-                            .padding(2.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .offset(x = if (isHalfDay) 20.dp else 0.dp)
-                                .glass(CircleShape)
-                        )
-                    }
-                }
-            }
-
-            // Half Day Session Options
-            AnimatedVisibility(visible = isHalfDay) {
-                Column {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        SessionOptionButton(
-                            title = "First Half (Morning)",
-                            icon = Icons.Rounded.WbSunny,
-                            isSelected = selectedSession == "First Half",
-                            onClick = { onSessionSelected("First Half") },
-                            modifier = Modifier.weight(1f)
-                        )
-                        SessionOptionButton(
-                            title = "Second Half (Afternoon)",
-                            icon = Icons.Rounded.Bedtime,
-                            isSelected = selectedSession == "Second Half",
-                            onClick = { onSessionSelected("Second Half") },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // Selected Dates & Duration Badge Summary
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Slate200.copy(alpha = 0.7f))
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            val durationText = remember(selectedStartDate, selectedEndDate, isHalfDay) {
-                if (isHalfDay) {
-                    "0.5 Day (Half Day)"
-                } else {
-                    val days = ChronoUnit.DAYS.between(selectedStartDate, selectedEndDate) + 1
-                    if (days <= 1) "1 Day" else "$days Days"
-                }
-            }
-
-            val selectedDatesFormatted = remember(selectedStartDate, selectedEndDate, isHalfDay) {
-                val formatter = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
-                if (isHalfDay || selectedStartDate == selectedEndDate) {
-                    selectedStartDate.format(formatter)
-                } else {
-                    "${selectedStartDate.format(formatter)} – ${selectedEndDate.format(formatter)}"
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(BrandRed)
-                    )
-                    Text(
-                        text = "Selected: ",
-                        fontSize = 12.sp,
-                        color = Slate700
-                    )
-                    Text(
-                        text = selectedDatesFormatted,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandRed
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (isHalfDay) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Slate100)
-                                .border(1.dp, Slate200.copy(alpha = 0.7f), CircleShape)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = selectedSession,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Slate600
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(BrandLightRed)
-                            .border(1.dp, BrandRedBorder, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = durationText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandRed
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionOptionButton(
-    title: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .height(34.dp)
-            .then(
-                if (isSelected) Modifier.tintedGlass(RoundedCornerShape(8.dp), BrandRed, elevation = 3.dp)
-                else Modifier.glass(RoundedCornerShape(8.dp), elevation = 2.dp)
-            ),
-        shape = RoundedCornerShape(8.dp),
-        color = Color.Transparent
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = if (isSelected) Color.White else Slate400,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isSelected) Color.White else Slate600,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// REASON FOR LEAVE WITH QUICK TAGS
-// -------------------------------------------------------------
-@Composable
-private fun LeaveReasonInput(
-    reason: String,
-    onReasonChange: (String) -> Unit,
-    onTagSelected: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "REASON FOR LEAVE",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = Slate400,
-                letterSpacing = 0.8.sp
-            )
-            Text(
-                text = "${reason.length}/150",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = Slate400
-            )
-        }
-
-        // Quick Tags Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf("Family Event", "Medical checkup", "Personal matter").forEach { tag ->
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Slate100)
-                        .clickable { onTagSelected(tag) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "+ $tag",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Slate700
-                    )
-                }
-            }
-        }
-
-        // Multiline Text Input
         Box(
-            modifier = Modifier
+            Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(84.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Slate50)
-                .border(1.dp, Slate200.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-                .padding(12.dp)
-        ) {
-            if (reason.isEmpty()) {
-                Text(
-                    text = "E.g., Attending family wedding, medical checkup at Aster Medcity...",
-                    fontSize = 12.sp,
-                    color = Slate400
-                )
-            }
-            BasicTextField(
-                value = reason,
-                onValueChange = onReasonChange,
-                modifier = Modifier.fillMaxSize(),
-                textStyle = TextStyle(
-                    fontSize = 12.sp,
-                    color = Slate800,
-                    fontWeight = FontWeight.Normal
-                ),
-                cursorBrush = SolidColor(BrandRed)
-            )
-        }
+                .background(c.bg)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)
+                .navigationBarsPadding()
+        ) { footer() }
     }
 }
 
-// -------------------------------------------------------------
-// APPROVER HANDOVER NOTE
-// -------------------------------------------------------------
 @Composable
-private fun ApproverHandoverCard(managerName: String) {
-    val cleanManagerName = managerName.trim()
+private fun ApplyStepOne(
+    kind: LeaveKind,
+    onKind: (LeaveKind) -> Unit,
+    balance: com.skypass.skytrack.data.remote.LeaveBalanceDataDto?,
+    start: LocalDate,
+    end: LocalDate,
+    isHalfDay: Boolean,
+    firstHalf: Boolean,
+    holidays: List<PublicHoliday>,
+    onDates: (LocalDate, LocalDate) -> Unit,
+    onHalfDay: (Boolean) -> Unit,
+    onFirstHalf: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onContinue: () -> Unit
+) {
+    val c = SkyTheme.colors
+    val days = workingDays(start, end, holidays, isHalfDay)
+    val available = when (kind) {
+        LeaveKind.CASUAL -> balance?.casual?.balance
+        LeaveKind.SICK -> balance?.sick?.balance
+        LeaveKind.LOP -> 0f
+    } ?: 0f
+    val paid = if (kind == LeaveKind.LOP) 0f else minOf(days, available.coerceAtLeast(0f))
+    val unpaid = (days - paid).coerceAtLeast(0f)
 
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        elevation = 0.dp
+    ApplyScaffold(
+        step = 1,
+        stepLabel = "Step 1 of 2: Type and dates",
+        onBack = onBack,
+        footer = { SkyPrimaryButton("Continue", onClick = onContinue, enabled = days > 0f) }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Slate200.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SupervisorAccount,
-                    contentDescription = "Approver",
-                    tint = Slate700,
-                    modifier = Modifier.size(18.dp)
-                )
+        SkySectionTitle("Leave type")
+        LeaveKind.entries.forEach { k ->
+            val left = when (k) {
+                LeaveKind.CASUAL -> balance?.casual?.balance
+                LeaveKind.SICK -> balance?.sick?.balance
+                LeaveKind.LOP -> null
             }
+            val subtitle = when {
+                k == LeaveKind.LOP -> "Unpaid. Always available."
+                left == null -> "Balance loading…"
+                left <= 0f -> "No days left"
+                else -> "${formatDays(left)} ${dayWord(left)} available"
+            }
+            TypeOption(k.label.substringBefore(" leave").replaceFirstChar { it.uppercase() }, subtitle, selected = kind == k, onClick = { onKind(k) })
+        }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (cleanManagerName.isNotBlank()) "Reporting Manager: $cleanManagerName" else "Reporting Manager: Not Assigned",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate800,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (cleanManagerName.isNotBlank()) "Request will be routed to $cleanManagerName for approval" else "Request will be routed to Admin & HR Desk",
-                    fontSize = 11.sp,
-                    color = Slate400,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        SkySectionTitle("Dates")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DateBox("From", start, Modifier.weight(1f))
+            DateBox("To", end, Modifier.weight(1f))
+        }
+        LeaveCalendar(start, end, isHalfDay, holidays, onDates)
+
+        SkyCard(verticalSpacing = 10.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Half day", style = SkyType.rowTitle, color = c.text, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = isHalfDay,
+                    onCheckedChange = onHalfDay,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = c.onRed, checkedTrackColor = c.red,
+                        uncheckedThumbColor = c.surface, uncheckedTrackColor = c.border, uncheckedBorderColor = c.border
+                    )
                 )
             }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("First half (morning)", selected = isHalfDay && firstHalf, enabled = isHalfDay) { onFirstHalf(true) }
+                Chip("Second half (afternoon)", selected = isHalfDay && !firstHalf, enabled = isHalfDay) { onFirstHalf(false) }
+            }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.redSoft).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Preview", style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.red)
+            val sentence = when {
+                days <= 0f -> "No working days in these dates."
+                kind == LeaveKind.LOP -> "${daysLabel(days)} · unpaid (loss of pay)."
+                unpaid > 0f -> "${daysLabel(days)} · ${formatDays(paid)} paid · ${formatDays(unpaid)} unpaid (loss of pay)."
+                else -> "${daysLabel(days)} · all paid."
+            }
+            Text(sentence, style = SkyType.sectionTitle.copy(lineHeight = SkyType.body.lineHeight), color = c.text)
+            PreviewRow("Days requested", daysLabel(days))
+            PreviewRow("Paid if approved", daysLabel(paid))
+            PreviewRow("Unpaid if approved", daysLabel(unpaid))
+            Text("Sundays and holidays are not counted.", style = SkyType.subtitle, color = c.text2)
         }
     }
 }
 
-// -------------------------------------------------------------
-// INTERACTIVE SWIPE-TO-SUBMIT SLIDER
-// -------------------------------------------------------------
 @Composable
-private fun SwipeToSubmitSlider(
-    isLoading: Boolean,
-    resetTrigger: Int = 0,
+private fun TypeOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(c.surface)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) c.red else c.border, shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(c.surface)
+                .border(if (selected) 6.dp else 1.5.dp, if (selected) c.red else c.text3, CircleShape)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = SkyType.rowTitle, color = c.text)
+            Text(subtitle, style = SkyType.subtitle, color = c.text2)
+        }
+    }
+}
+
+@Composable
+private fun DateBox(label: String, date: LocalDate, modifier: Modifier) {
+    val c = SkyTheme.colors
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(label, style = SkyType.caption, color = c.text2)
+        Text(date.format(DAY_LABEL), style = SkyType.rowTitle, color = c.text)
+    }
+}
+
+/** Month grid: tap once for a single day, tap a later day to end the range; Sundays are week-off. */
+@Composable
+private fun LeaveCalendar(start: LocalDate, end: LocalDate, isHalfDay: Boolean, holidays: List<PublicHoliday>, onDates: (LocalDate, LocalDate) -> Unit) {
+    val c = SkyTheme.colors
+    val today = LocalDate.now()
+    var month by remember { mutableStateOf(YearMonth.from(start)) }
+    var pickingEnd by remember { mutableStateOf(false) }
+    val holidayDates = holidays.map { it.date }.toSet()
+
+    SkyCard(verticalSpacing = 10.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.clip(CircleShape).clickable { month = month.minusMonths(1) }.padding(4.dp)) { SkyIcon(SkyIcons.chevLeft, c.text, contentDescription = "Previous month") }
+            Text(
+                month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)),
+                style = SkyType.rowTitle,
+                color = c.text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            Box(Modifier.clip(CircleShape).clickable { month = month.plusMonths(1) }.padding(4.dp)) { SkyIcon(SkyIcons.chevRight, c.text, contentDescription = "Next month") }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row {
+                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { i, d ->
+                    Box(Modifier.weight(1f).height(24.dp), contentAlignment = Alignment.Center) {
+                        Text(d, style = SkyType.tab.copy(fontSize = SkyType.tab.fontSize * 1.1f), color = if (i == 6) c.text3 else c.text2)
+                    }
+                }
+            }
+            val first = month.atDay(1)
+            val leading = first.dayOfWeek.value - 1
+            val cells = (0 until leading).map { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+            cells.chunked(7).forEach { week ->
+                Row {
+                    week.forEach { date ->
+                        Box(Modifier.weight(1f).height(42.dp).padding(1.dp), contentAlignment = Alignment.Center) {
+                            if (date != null) {
+                                val inRange = !date.isBefore(start) && !date.isAfter(end)
+                                val isEdge = date == start || date == end
+                                val isSunday = date.dayOfWeek == DayOfWeek.SUNDAY
+                                val isHoliday = date in holidayDates
+                                val bg = when {
+                                    isEdge -> c.red
+                                    inRange -> c.redSoft
+                                    else -> Color.Transparent
+                                }
+                                val fg = when {
+                                    isEdge -> c.onRed
+                                    isSunday || isHoliday -> c.text3
+                                    else -> c.text
+                                }
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(bg)
+                                        .then(if (date == today && !isEdge) Modifier.border(1.dp, c.text, RoundedCornerShape(12.dp)) else Modifier)
+                                        .clickable(role = Role.Button) {
+                                            if (isHalfDay || !pickingEnd || date.isBefore(start)) {
+                                                onDates(date, date)
+                                                pickingEnd = !isHalfDay
+                                            } else {
+                                                onDates(start, date)
+                                                pickingEnd = false
+                                            }
+                                        }
+                                        .semantics { contentDescription = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)) + if (isHoliday) ", public holiday" else "" },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(date.dayOfMonth.toString(), style = SkyType.bodyMedium.copy(fontWeight = if (isEdge) FontWeight.Bold else FontWeight.Medium), color = fg)
+                                    if (isHoliday) Box(Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape).background(if (isEdge) c.onRed else c.warning))
+                                }
+                            }
+                        }
+                    }
+                    repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(c.warning))
+                Text("Public holiday", style = SkyType.caption, color = c.text2)
+            }
+            Text("Sun · Week off", style = SkyType.caption, color = c.text3)
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (selected) c.ink else c.surface)
+            .border(1.dp, if (selected) c.ink else c.border, CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(text, style = SkyType.subtitleMedium, color = when {
+            selected -> c.onInk
+            enabled -> c.text
+            else -> c.text.copy(alpha = 0.45f)
+        })
+    }
+}
+
+@Composable
+private fun PreviewRow(label: String, value: String) {
+    val c = SkyTheme.colors
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, style = SkyType.body, color = c.text2, modifier = Modifier.weight(1f))
+        Text(value, style = SkyType.bodyMedium, color = c.text)
+    }
+}
+
+// ---------------- Apply: step 2 ----------------
+
+@Composable
+private fun ApplyStepTwo(
+    kind: LeaveKind,
+    start: LocalDate,
+    end: LocalDate,
+    days: Float,
+    isHalfDay: Boolean,
+    firstHalf: Boolean,
+    reason: String,
+    onReason: (String) -> Unit,
+    managerName: String?,
+    submitting: Boolean,
+    onBack: () -> Unit,
     onSubmit: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val dragOffsetX = remember { Animatable(0f) }
-    var trackWidthPx by remember { mutableFloatStateOf(0f) }
-    val knobSizeDp = 48.dp
-    val knobSizePx = with(LocalDensity.current) { knobSizeDp.toPx() }
-    val maxDragDistance = (trackWidthPx - knobSizePx - 8f).coerceAtLeast(0f)
-    var isSubmitted by remember { mutableStateOf(false) }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "slider_loading_pulse")
-    val loadingPulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.12f,
-        targetValue = 0.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "loading_pulse_alpha"
-    )
-
-    LaunchedEffect(resetTrigger) {
-        if (resetTrigger > 0) {
-            isSubmitted = false
-            dragOffsetX.animateTo(0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-        }
-    }
-
-    LaunchedEffect(isLoading) {
-        if (isLoading && maxDragDistance > 0f) {
-            dragOffsetX.animateTo(maxDragDistance, animationSpec = tween(200))
-        }
-    }
-
-    val progress = if (maxDragDistance > 0f) dragOffsetX.value / maxDragDistance else 0f
-    val labelAlpha = (1f - progress * 1.5f).coerceIn(0f, 1f)
-
-    val trackBorderColor = when {
-        isSubmitted && !isLoading -> Emerald500.copy(alpha = 0.5f)
-        isLoading -> BrandRed.copy(alpha = 0.4f)
-        else -> Slate200
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .glass(RoundedCornerShape(28.dp), elevation = 4.dp)
-            .onSizeChanged { trackWidthPx = it.width.toFloat() }
-            .padding(4.dp),
-        contentAlignment = Alignment.CenterStart
+    val c = SkyTheme.colors
+    ApplyScaffold(
+        step = 2,
+        stepLabel = "Step 2 of 2: Reason and submit",
+        onBack = onBack,
+        footer = { SkyPrimaryButton(if (submitting) "Sending…" else "Submit request", onClick = onSubmit, enabled = reason.isNotBlank(), loading = submitting) }
     ) {
-        // Dynamic expanding fill
-        val fillColor = when {
-            isSubmitted && !isLoading -> Emerald500.copy(alpha = 0.22f)
-            isLoading -> BrandRed.copy(alpha = loadingPulseAlpha)
-            else -> BrandRed.copy(alpha = 0.15f)
+        SkyCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconCircle(kind.icon, c.redSoft, c.red, size = 44.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${kind.label} · ${daysLabel(days)}", style = SkyType.cardTitle, color = c.text)
+                    val dates = if (start == end) start.format(DAY_LABEL) else "${start.format(DAY_LABEL)} – ${end.format(DAY_LABEL)}"
+                    Text(if (isHalfDay) "$dates · ${if (firstHalf) "First half (morning)" else "Second half (afternoon)"}" else dates, style = SkyType.subtitle, color = c.text2)
+                }
+            }
         }
-
-        val fillWidth = if (isLoading && maxDragDistance > 0f) {
-            with(LocalDensity.current) { (maxDragDistance + knobSizePx).toDp() }
-        } else {
-            with(LocalDensity.current) { (dragOffsetX.value + knobSizePx).toDp() }
-        }
-
-        Box(
-            modifier = Modifier
-                .height(48.dp)
-                .width(fillWidth)
-                .clip(RoundedCornerShape(24.dp))
-                .background(fillColor)
+        SkyTextField(
+            value = reason,
+            onValueChange = { if (it.length <= 300) onReason(it) },
+            label = "Reason (required)",
+            placeholder = "e.g. Family event",
+            singleLine = false,
+            minHeight = 104.dp,
+            enabled = !submitting
         )
-
-        // Center Content Label / Loading State
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                isLoading -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 44.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = BrandRed
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Sending Leave Request...",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandRedDark
-                        )
-                    }
-                }
-                isSubmitted -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 44.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TaskAlt,
-                            contentDescription = null,
-                            tint = Emerald600,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Leave Requested!",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Emerald600
-                        )
-                    }
-                }
-                else -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.offset(x = 12.dp)
-                    ) {
-                        Text(
-                            text = if (progress >= 0.75f) "Release to Submit" else "Slide to Submit Request",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (progress >= 0.75f) BrandRed else Slate500.copy(alpha = labelAlpha)
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = if (progress >= 0.75f) BrandRed else Slate400.copy(alpha = labelAlpha),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Family event", "Medical appointment", "Personal matter").forEach { option ->
+                Chip(option, selected = reason == option, enabled = !submitting) { onReason(option) }
             }
         }
-
-        // Draggable Knob
-        val knobBg = when {
-            isSubmitted && !isLoading -> Emerald600
-            else -> BrandRed
-        }
-
-        val knobTargetX = if (isLoading && maxDragDistance > 0f) maxDragDistance else dragOffsetX.value
-
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(knobTargetX.roundToInt(), 0) }
-                .size(knobSizeDp)
-                .tintedGlass(CircleShape, knobBg, elevation = 5.dp)
-                .then(
-                    if (!isLoading && !isSubmitted) {
-                        Modifier
-                            .pointerInput(maxDragDistance) {
-                                detectDragGestures(
-                                    onDragEnd = {
-                                        if (dragOffsetX.value >= maxDragDistance * 0.75f) {
-                                            coroutineScope.launch {
-                                                dragOffsetX.animateTo(
-                                                    targetValue = maxDragDistance,
-                                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                                )
-                                                isSubmitted = true
-                                                onSubmit()
-                                            }
-                                        } else {
-                                            coroutineScope.launch {
-                                                dragOffsetX.animateTo(
-                                                    targetValue = 0f,
-                                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        val next = (dragOffsetX.value + dragAmount.x).coerceIn(0f, maxDragDistance)
-                                        coroutineScope.launch {
-                                            dragOffsetX.snapTo(next)
-                                        }
-                                    }
-                                )
-                            }
-                            .clickable {
-                                coroutineScope.launch {
-                                    dragOffsetX.animateTo(maxDragDistance)
-                                    isSubmitted = true
-                                    onSubmit()
-                                }
-                            }
-                    } else {
-                        Modifier
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.5.dp,
-                    color = Color.White
-                )
-            } else if (isSubmitted) {
-                Icon(
-                    imageVector = Icons.Rounded.TaskAlt,
-                    contentDescription = "Success",
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-                    contentDescription = "Submit",
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
-}
-
-
-// -------------------------------------------------------------
-// SUBMISSION SUCCESS CARD
-// -------------------------------------------------------------
-@Composable
-private fun SubmissionSuccessCard(message: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Emerald50,
-        border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
-        shadowElevation = 1.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.TaskAlt,
-                contentDescription = "Success",
-                tint = Emerald600,
-                modifier = Modifier.size(22.dp)
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
+        SkyCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconCircle(SkyIcons.user, c.surface2, c.text, size = 40.dp)
                 Text(
-                    text = "Leave Request Submitted!",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF064E3B)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (message.isNotBlank()) message else "Approver notification sent via SkyTrack dispatch.",
-                    fontSize = 11.sp,
-                    color = Color(0xFF065F46)
+                    if (managerName != null) "Goes to $managerName, your reporting manager." else "Goes to your administrator for approval.",
+                    style = SkyType.body,
+                    color = c.text,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
     }
 }
 
-// -------------------------------------------------------------
-// RECENT LEAVE HISTORY SECTION
-// -------------------------------------------------------------
-@Composable
-private fun RecentLeaveHistorySection(
-    leaves: List<LeaveDto>,
-    isCancelling: Boolean = false,
-    cancellingLeaveId: String? = null,
-    onCancelLeave: (LeaveDto) -> Unit = {}
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "RECENT REQUESTS",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = Slate400,
-            letterSpacing = 0.8.sp
-        )
+// ---------------- helpers ----------------
 
-        if (leaves.isEmpty()) {
-            Text(
-                text = "No leave requests yet.",
-                fontSize = 12.sp,
-                color = Slate500,
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
-        }
+private fun totalOf(item: LeaveBalanceItemDto?): Float = (item?.allocated ?: 0f) + (item?.adjusted ?: 0f)
 
-        leaves.take(4).forEach { leave ->
-            val fromParsed = try { LocalDate.parse(leave.from.orEmpty()) } catch(e: Exception) { null }
-            val toParsed = try { LocalDate.parse(leave.to.orEmpty()) } catch(e: Exception) { null }
-            val fromFormatted = fromParsed?.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)) ?: leave.from.orEmpty()
-            val toFormatted = toParsed?.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)) ?: leave.to.orEmpty()
+private fun formatDays(value: Float): String = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ENGLISH, "%.1f", value)
 
-            val dateRange = when {
-                fromFormatted.isNotBlank() && toFormatted.isNotBlank() -> {
-                    if (fromFormatted == toFormatted) fromFormatted else "$fromFormatted to $toFormatted"
-                }
-                !leave.from.isNullOrBlank() && !leave.to.isNullOrBlank() -> {
-                    if (leave.from == leave.to) leave.from.orEmpty() else "${leave.from} to ${leave.to}"
-                }
-                !leave.from.isNullOrBlank() -> leave.from.orEmpty()
-                else -> "Leave"
-            }
-            
-            val status = leave.status.orEmpty().lowercase()
-            
-            // Format float without trailing .0
-            val formatDays = { value: Float? ->
-                if (value == null) ""
-                else if (value % 1.0f == 0.0f) value.toInt().toString()
-                else String.format(Locale.ENGLISH, "%.1f", value)
-            }
+private fun dayWord(value: Float?): String = if (value != null && value == 1f) "day" else "days"
 
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = dateRange,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Slate900
-                                )
-                                Text(
-                                    text = "•",
-                                    fontSize = 11.sp,
-                                    color = Slate300
-                                )
-                                Text(
-                                    text = leaveTypeLabel(leave.type),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Slate700
-                                )
-                            }
-//                            if (!leave.requestId.isNullOrBlank()) {
-//                                Text(
-//                                    text = leave.requestId,
-//                                    fontSize = 11.sp,
-//                                    fontWeight = FontWeight.Medium,
-//                                    color = Slate400
-//                                )
-//                            }
-                        }
+private fun daysLabel(value: Float?): String {
+    val v = value ?: 0f
+    return "${formatDays(v)} ${if (v == 1f || v == 0.5f) "day" else "days"}"
+}
 
-                        val (badgeBg, badgeText) = when {
-                            status.contains("approv") -> Emerald50 to Emerald600
-                            status.contains("reject") -> BrandLightRed to BrandRed
-                            status.contains("cancel") -> Slate100 to Slate600
-                            else -> Amber50 to Amber600
-                        }
+/** Working days in the range: Sundays and public holidays are not counted; a half day is 0.5 */
+private fun workingDays(start: LocalDate, end: LocalDate, holidays: List<PublicHoliday>, halfDay: Boolean): Float {
+    if (end.isBefore(start)) return 0f
+    val holidayDates = holidays.map { it.date }.toSet()
+    var count = 0
+    var d = start
+    while (!d.isAfter(end)) {
+        if (d.dayOfWeek != DayOfWeek.SUNDAY && d !in holidayDates) count++
+        d = d.plusDays(1)
+    }
+    return if (halfDay) (if (count > 0) 0.5f else 0f) else count.toFloat()
+}
 
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(badgeBg)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = leave.status.orEmpty().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }.ifBlank { "Pending" },
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = badgeText
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = leave.reason.orEmpty(),
-                        fontSize = 12.sp,
-                        color = Slate500,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (leave.leaveDays != null) {
-                                Text(text = "Total: ${formatDays(leave.leaveDays)}d", fontSize = 11.sp, color = Slate600, fontWeight = FontWeight.Medium)
-                            }
-                            if (leave.paidLeaveDays != null) {
-                                Text(text = "Paid: ${formatDays(leave.paidLeaveDays)}d", fontSize = 11.sp, color = Emerald600, fontWeight = FontWeight.Medium)
-                            }
-                            if (leave.lopDays != null && leave.lopDays > 0f) {
-                                Text(text = "LOP: ${formatDays(leave.lopDays)}d", fontSize = 11.sp, color = BrandRed, fontWeight = FontWeight.Medium)
-                            }
-                        }
-
-                        // Cancel Button (ONLY for Pending state)
-                        if (status.contains("pending") || status.isBlank()) {
-                            val isThisCancelling = isCancelling && (cancellingLeaveId == (leave.requestId ?: leave.id))
-                            OutlinedButton(
-                                onClick = { onCancelLeave(leave) },
-                                enabled = !isCancelling,
-                                modifier = Modifier.height(28.dp).glass(RoundedCornerShape(8.dp), elevation = 3.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = BrandRed
-                                ),
-                                shape = RoundedCornerShape(8.dp),
-                                border = null
-                            ) {
-                                if (isThisCancelling) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(11.dp),
-                                        strokeWidth = 1.5.dp,
-                                        color = BrandRed
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Cancelling...", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Cancel",
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text("Cancel", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                    
-                    if (!leave.managerComment.isNullOrBlank()) {
-                        GlassSurface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            elevation = 0.dp
-                        ) {
-                            Text(
-                                text = "Admin: ${leave.managerComment}",
-                                fontSize = 11.sp,
-                                color = Slate700,
-                                modifier = Modifier.padding(8.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+private fun typeLabel(type: String?): String {
+    val t = type?.trim().orEmpty()
+    val base = t.replace("(Half Day)", "", ignoreCase = true).trim().lowercase()
+    return when {
+        base.isEmpty() -> "Leave"
+        base == "lop" || base.contains("loss") -> "Loss of pay"
+        base.startsWith("casual") -> "Casual leave"
+        base.startsWith("sick") -> "Sick leave"
+        else -> t.replace("(Half Day)", "", ignoreCase = true).trim()
     }
 }
 
-// -------------------------------------------------------------
-// FLOATING BOTTOM NAVIGATION DOCK (ACTIVE ON LEAVES)
-// -------------------------------------------------------------
-@Composable
-fun LeaveBottomNavigationDock(
-    modifier: Modifier = Modifier,
-    onHomeClick: () -> Unit = {},
-    onAnalyticsClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
-) {
-    com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock(
-        currentTab = com.skypass.skytrack.ui.components.SkyTrackNavTab.LEAVES,
-        modifier = modifier,
-        onHomeClick = onHomeClick,
-        onLeavesClick = { /* Already on Leaves */ },
-        onAnalyticsClick = onAnalyticsClick,
-        onProfileClick = onProfileClick
-    )
+private fun parseDate(s: String?): LocalDate? = s?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+private fun rangeLabel(leave: LeaveDto): String {
+    val from = parseDate(leave.from)
+    val to = parseDate(leave.to) ?: from
+    return when {
+        from == null -> leave.from.orEmpty()
+        to == null || to == from -> from.format(DAY_LABEL)
+        else -> "${from.format(DAY_LABEL)} – ${to.format(DAY_LABEL)}"
+    }
 }
 
-/** Readable leave type: the server stores short codes ("lop", "casual", "sick") for newer requests. */
-private fun leaveTypeLabel(type: String?): String = when (type?.trim()?.lowercase()) {
-    null, "" -> "Leave"
-    "lop" -> "Loss of Pay"
-    "casual" -> "Casual Leave"
-    "sick" -> "Sick Leave"
-    else -> type.trim()
+private fun partLabel(leave: LeaveDto): String {
+    val text = "${leave.type} ${leave.reason}".lowercase()
+    return when {
+        text.contains("first half") -> "First half (morning)"
+        text.contains("second half") -> "Second half (afternoon)"
+        text.contains("half day") -> "Half day"
+        else -> "Full day"
+    }
 }
-
-/** "2026-11-20" -> "Nov 20, 2026" (same format as the request list); other text is shown as is. */
-private fun leaveDateLabel(date: String): String =
-    runCatching { java.time.LocalDate.parse(date.take(10)).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)) }
-        .getOrDefault(date)

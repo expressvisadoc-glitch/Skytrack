@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.skypass.skytrack.BuildConfig
 import com.skypass.skytrack.R
 import com.skypass.skytrack.data.local.RememberedAccount
@@ -163,7 +164,7 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Welcome back", style = SkyType.screenTitle.copy(letterSpacing = SkyType.amount.letterSpacing), color = c.text)
+                    Text("Welcome back", style = SkyType.screenTitle.copy(fontSize = 26.sp), color = c.text)
                     Text("Sign in to record your attendance, breaks and leave.", style = SkyType.body, color = c.text2)
                 }
 
