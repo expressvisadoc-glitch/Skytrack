@@ -1,31 +1,17 @@
 package com.skypass.skytrack.ui.home
 
-import com.skypass.skytrack.ui.components.Glass.glass
-import com.skypass.skytrack.ui.components.GlassSurface
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,10 +19,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.skypass.skytrack.data.remote.SalaryDto
+import com.skypass.skytrack.ui.components.BadgeTone
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyBottomSheet
+import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyDivider
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyInkButton
+import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyStatusBadge
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -71,173 +68,168 @@ internal fun salaryStatusMessage(salary: SalaryDto): String? = when (salary.stat
     else -> "Salary could not be calculated."
 }
 
-private val dayTypeLabels = mapOf(
-    "absent" to "Absent (no check-in)",
-    "lop_leave" to "Unpaid (LOP) leave",
-    "late" to "Late check-in"
-)
+private fun monthLabel(salary: SalaryDto?): String =
+    (salary?.month?.let { runCatching { YearMonth.parse(it.take(7)) }.getOrNull() } ?: YearMonth.now())
+        .format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
 
+/** "−₹45" for a deduction, "₹0" when nothing was deducted */
+private fun deduction(amount: Double?): String = if ((amount ?: 0.0) > 0.0) "−${formatRupees(amount)}" else formatRupees(0.0)
+
+/**
+ * "This month's salary" (Figma: Home / Salary card). The full monthly salary minus what has been deducted so far
+ * (absences, unpaid leave, late check-ins); remaining working days are assumed worked. Hidden until the eye button is
+ * tapped; figures are fetched only while shown.
+ */
 @Composable
 fun SalaryCard(
     state: SalaryCardState,
     onToggle: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    onRetry: () -> Unit
 ) {
+    val c = SkyTheme.colors
     var showBreakdown by remember { mutableStateOf(false) }
     val salary = state.salary
-    val monthLabel = salary?.month?.let {
-        runCatching { YearMonth.parse(it).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)) }.getOrNull()
-    } ?: "This month"
 
-    GlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(36.dp).background(Emerald50, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = Emerald600, modifier = Modifier.size(20.dp))
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("This month's salary", color = Slate900, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (state.isRevealed) "$monthLabel · provisional" else "Hidden",
-                        color = Slate500,
-                        fontSize = 12.sp
-                    )
-                }
-                IconButton(onClick = {
-                    showBreakdown = false
-                    onToggle()
-                }) {
-                    Icon(
-                        if (state.isRevealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        contentDescription = if (state.isRevealed) "Hide salary" else "Show salary",
-                        tint = Slate600
-                    )
-                }
+    SkyCard(verticalSpacing = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconCircle(SkyIcons.wallet, c.ink, c.onInk)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("This month's salary", style = SkyType.cardTitle, color = c.text)
+                Text(monthLabel(salary), style = SkyType.subtitle, color = c.text2)
             }
+            SkyStatusBadge("Provisional", BadgeTone.WARNING, dot = false)
+        }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Expected net pay", style = SkyType.subtitle, color = c.text2)
             when {
-                !state.isRevealed -> Text("₹ • • • • •", color = Slate300, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                state.isLoading && salary == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Emerald600)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Calculating…", color = Slate500, fontSize = 13.sp)
+                !state.isRevealed -> {
+                    Text("₹ • • • • •", style = SkyType.amount.copy(letterSpacing = SkyType.subtitle.letterSpacing), color = c.text3)
+                    Text("Hidden until you choose to show it", style = SkyType.subtitle, color = c.text2)
                 }
-                state.error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.error, color = BrandDarkColor, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onRetry) { Text("Retry", color = BrandDarkColor, fontWeight = FontWeight.Bold) }
+                state.isLoading && salary == null -> {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(22.dp), color = c.red, strokeWidth = 2.dp)
+                        Text("Calculating…", style = SkyType.body, color = c.text2)
+                    }
                 }
-                salary != null && salaryStatusMessage(salary) != null ->
-                    Text(salaryStatusMessage(salary).orEmpty(), color = Slate600, fontSize = 13.sp)
+                state.error != null -> {
+                    Text(state.error, style = SkyType.body, color = c.red)
+                }
+                salary != null && salaryStatusMessage(salary) != null -> {
+                    Text(salaryStatusMessage(salary).orEmpty(), style = SkyType.body, color = c.text2)
+                }
                 salary != null -> {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Expected net pay", color = Slate500, fontSize = 12.sp)
-                            Text(formatRupees(salary.netPay), color = Slate900, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Gross ${formatRupees(salary.monthlyGross)}", color = Slate500, fontSize = 12.sp)
-                            Text("Deductions −${formatRupees(salary.totalDeductions)}", color = BrandDarkColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    TextButton(onClick = { showBreakdown = !showBreakdown }, modifier = Modifier.padding(top = 2.dp)) {
-                        Text(if (showBreakdown) "Hide breakdown" else "View breakdown", color = BrandColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    if (showBreakdown) {
-                        SalaryBreakdown(salary)
+                    Text(formatRupees(salary.netPay), style = SkyType.amount, color = c.text)
+                    Text("Monthly gross ${formatRupees(salary.monthlyGross)}", style = SkyType.subtitle, color = c.text2)
+                    if ((salary.totalDeductions ?: 0.0) > 0.0) {
+                        Text("Deducted so far ${deduction(salary.totalDeductions)}", style = SkyType.subtitle, color = c.red)
                     }
                 }
             }
         }
+
+        if (!state.isRevealed) {
+            SkyInkButton("Show salary", onClick = onToggle, icon = SkyIcons.eye, modifier = Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkyOutlineButton("Hide salary", onClick = onToggle, icon = SkyIcons.eyeOff, modifier = Modifier.weight(1f))
+                when {
+                    state.error != null -> SkyInkButton("Retry", onClick = onRetry, modifier = Modifier.weight(1f))
+                    else -> SkyInkButton(
+                        "View breakdown",
+                        onClick = { showBreakdown = true },
+                        enabled = salary != null && salaryStatusMessage(salary) == null,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+
+    if (showBreakdown && salary != null && state.isRevealed) {
+        SalaryBreakdownSheet(salary, onDismiss = { showBreakdown = false })
     }
 }
 
-@Composable
-private fun SalaryBreakdown(salary: SalaryDto) {
-    val isPerMinute = salary.latePenaltyMode == "per_minute"
-    val lateRule = if (salary.lateMarksPerUnit != null && salary.lateLopDaysPerUnit != null) {
-        " (${salary.lateMarksPerUnit} = ${formatDayCount(salary.lateLopDaysPerUnit)} day)"
-    } else ""
-    val lines = buildList {
-        add(Triple("Monthly gross", "${formatDayCount(salary.workingDaysInMonth)} working days", formatRupees(salary.monthlyGross)))
-        if (salary.earnedGross != null && salary.earnedGross != salary.monthlyGross) {
-            add(Triple("Payable for days employed", "${formatDayCount(salary.paidWorkingDays)} of ${formatDayCount(salary.workingDaysInMonth)} days", formatRupees(salary.earnedGross)))
-        }
-        add(Triple("Absences", "${formatDayCount(salary.absenceDays)} day(s)", "−${formatRupees(salary.absenceAmount)}"))
-        add(Triple("Unpaid (LOP) leave", "${formatDayCount(salary.lopLeaveDays)} day(s)", "−${formatRupees(salary.lopLeaveAmount)}"))
-        if (isPerMinute) {
-            val minuteRate = salary.latePerMinuteRate ?: salary.latePerMinuteAmount
-            val rateText = if (minuteRate != null && minuteRate > 0) " · ₹%.2f/min".format(minuteRate) else ""
-            add(
-                Triple(
-                    "Late check-ins (per minute)",
-                    "${formatMinutesLate(salary.lateMinutes)} late over ${salary.lateMarks ?: 0} day(s)$rateText",
-                    "−${formatRupees(salary.lateAmount)}"
-                )
-            )
-        } else {
-            add(Triple("Late check-ins", "${salary.lateMarks ?: 0} mark(s)$lateRule → ${formatDayCount(salary.lateLopDays)} day", "−${formatRupees(salary.lateAmount)}"))
-        }
-    }
+private val dayTypeLabels = mapOf(
+    "absent" to "absent (no check-in)",
+    "lop_leave" to "unpaid (LOP) leave",
+    "late" to "late"
+)
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        lines.forEach { (label, detail, amount) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(label, color = Slate800, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(detail, color = Slate500, fontSize = 11.sp)
-                }
-                Text(amount, color = if (amount.startsWith("−")) BrandDarkColor else Slate800, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
+/** Figma: Overlay / Salary breakdown */
+@Composable
+private fun SalaryBreakdownSheet(salary: SalaryDto, onDismiss: () -> Unit) {
+    val c = SkyTheme.colors
+    val isPerMinute = salary.latePenaltyMode == "per_minute"
+    SkyBottomSheet(onDismiss = onDismiss, title = "Salary breakdown", subtitle = "${monthLabel(salary)} · Provisional") {
+        BreakdownRow("Monthly gross", formatRupees(salary.monthlyGross))
+        if (salary.earnedGross != null && salary.earnedGross != salary.monthlyGross) {
+            BreakdownRow(
+                "Payable for days employed · ${formatDayCount(salary.paidWorkingDays)} of ${formatDayCount(salary.workingDaysInMonth)} days",
+                formatRupees(salary.earnedGross)
+            )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Expected net pay", color = Slate900, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(formatRupees(salary.netPay), color = Emerald600, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        SkyDivider()
+        BreakdownRow("Absences (no check-in) · ${formatDayCount(salary.absenceDays)} days", deduction(salary.absenceAmount), isDeduction = (salary.absenceAmount ?: 0.0) > 0)
+        BreakdownRow("Unpaid (LOP) leave · ${formatDayCount(salary.lopLeaveDays)} days", deduction(salary.lopLeaveAmount), isDeduction = (salary.lopLeaveAmount ?: 0.0) > 0)
+        val lateLabel = if (isPerMinute) {
+            "Late check-ins · ${formatMinutesLate(salary.lateMinutes)}"
+        } else {
+            val rule = if (salary.lateMarksPerUnit != null && salary.lateLopDaysPerUnit != null) {
+                " (${salary.lateMarksPerUnit} = ${formatDayCount(salary.lateLopDaysPerUnit)} day)"
+            } else ""
+            "Late check-ins · ${salary.lateMarks ?: 0} marks$rule"
+        }
+        BreakdownRow(lateLabel, deduction(salary.lateAmount), isDeduction = (salary.lateAmount ?: 0.0) > 0)
+        SkyDivider()
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.redSoft).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Expected net pay", style = SkyType.rowTitle, color = c.text, modifier = Modifier.weight(1f))
+            Text(formatRupees(salary.netPay), style = SkyType.greetingName.copy(letterSpacing = SkyType.body.letterSpacing), color = c.red)
         }
 
         val days = salary.days.orEmpty()
         if (days.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("DAYS AFFECTING PAY", color = Slate400, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            days.forEach { day ->
-                val dateLabel = runCatching {
-                    LocalDate.parse(day.date).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
-                }.getOrDefault(day.date)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glass(RoundedCornerShape(10.dp), elevation = 0.dp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("$dateLabel · ${dayTypeLabels[day.type] ?: day.type}", color = Slate700, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(
-                        when {
-                            day.type != "late" -> "−${formatRupees(day.amount)}"
-                            isPerMinute -> "${formatMinutesLate(day.minutes)} · −${formatRupees(day.amount)}"
-                            else -> "late mark"
-                        },
-                        color = Slate500,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Days affecting pay", style = SkyType.button14, color = c.text)
+                days.forEach { day ->
+                    val dateLabel = runCatching {
+                        LocalDate.parse(day.date).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
+                    }.getOrDefault(day.date)
+                    val detail = when {
+                        day.type == "late" && isPerMinute -> "late ${formatMinutesLate(day.minutes)} · ${deduction(day.amount)}"
+                        day.type == "late" -> "late mark"
+                        else -> "${dayTypeLabels[day.type] ?: day.type} · ${deduction(day.amount)}"
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface2).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (day.type == "late") c.warning else c.red))
+                        Text("$dateLabel · $detail", style = SkyType.body, color = c.text, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
         Text(
-            "Provisional until payroll is locked. Remaining working days are assumed worked; today counts once it is over.",
-            color = Slate400,
-            fontSize = 11.sp,
-            lineHeight = 14.sp
+            "Provisional until payroll is locked. Remaining working days are counted as worked; today counts once it is over.",
+            style = SkyType.caption,
+            color = c.text3
         )
+        SkyOutlineButton("Close", onClick = onDismiss, modifier = Modifier.fillMaxWidth(), height = 52.dp)
+    }
+}
+
+@Composable
+private fun BreakdownRow(label: String, amount: String, isDeduction: Boolean = false) {
+    val c = SkyTheme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = SkyType.body.copy(lineHeight = SkyType.subtitle.lineHeight), color = c.text2, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(amount, style = SkyType.bodyMedium, color = if (isDeduction) c.red else c.text)
     }
 }

@@ -1,123 +1,103 @@
 package com.skypass.skytrack.ui.home
 
-import com.skypass.skytrack.ui.components.Glass.glass
-import com.skypass.skytrack.ui.components.Glass.tintedGlass
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Person
-import com.skypass.skytrack.ui.components.SkyTrackDialog
-import com.skypass.skytrack.ui.components.SkyTrackDialogType
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.skypass.skytrack.data.local.Session
 import com.skypass.skytrack.data.remote.AttendanceDto
-import kotlinx.coroutines.delay
+import com.skypass.skytrack.data.remote.LeaveBalanceItemDto
+import com.skypass.skytrack.data.remote.MonthlyAttendanceDto
+import com.skypass.skytrack.data.reminders.ReminderRules
+import com.skypass.skytrack.ui.components.BadgeTone
+import com.skypass.skytrack.ui.components.HeroBadge
+import com.skypass.skytrack.ui.components.HeroCard
+import com.skypass.skytrack.ui.components.HeroGlassButton
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyAvatar
+import com.skypass.skytrack.ui.components.SkyBadge
+import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyChip
+import com.skypass.skytrack.ui.components.SkyIcon
+import com.skypass.skytrack.ui.components.SkyIconButton
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyProgressBar
+import com.skypass.skytrack.ui.components.SkySectionTitle
+import com.skypass.skytrack.ui.components.SkySlideButton
+import com.skypass.skytrack.ui.components.SkyStatusBadge
+import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
+import com.skypass.skytrack.ui.components.SkyTrackDialog
+import com.skypass.skytrack.ui.components.SkyTrackDialogType
+import com.skypass.skytrack.ui.components.SkyTrackNavTab
+import com.skypass.skytrack.ui.components.SoftPanel
+import com.skypass.skytrack.ui.components.StatRow
+import com.skypass.skytrack.ui.components.StatTile
+import com.skypass.skytrack.ui.theme.HeroColors
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
-// Theme Colors from Tailwind Stitch config
-val BrandColor = Color(0xFFE53935)
-val BrandDarkColor = Color(0xFFC62828)
-val BrandSubtleColor = Color(0xFFFFF5F5)
-val BrandLightColor = Color(0xFFFFEBEE)
+private val OFFICE_ZONE: ZoneId = ZoneId.of("Asia/Kolkata")
+private val TIME_12: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
-val SurfaceBase = Color(0xFFF8F9FB)
-val CardSurface = Color(0xFFFFFFFF)
-val DockBg = Color(0xFF1E2530)
-
-val Slate900 = Color(0xFF0F172A)
-val Slate800 = Color(0xFF1E293B)
-val Slate700 = Color(0xFF334155)
-val Slate600 = Color(0xFF475569)
-val Slate500 = Color(0xFF64748B)
-val Slate400 = Color(0xFF94A3B8)
-val Slate300 = Color(0xFFCBD5E1)
-val Slate200 = Color(0xFFE2E8F0)
-val Slate100 = Color(0xFFF1F5F9)
-val Slate50 = Color(0xFFF8FAFC)
-
-val Amber600 = Color(0xFFD97706)
-val Amber500 = Color(0xFFF59E0B)
-val Amber200 = Color(0xFFFDE68A)
-val Amber50 = Color(0xFFFFFBEB)
-
-val Orange500 = Color(0xFFF97316)
-val Orange50 = Color(0xFFFFF7ED)
-
-val Blue600 = Color(0xFF2563EB)
-val Blue50 = Color(0xFFEFF6FF)
-
-val Emerald600 = Color(0xFF059669)
-val Emerald500 = Color(0xFF10B981)
-val Emerald50 = Color(0xFFECFDF5)
-val Emerald100 = Color(0xFFD1FAE5)
-
+/**
+ * Home (Figma: Home / Not checked in · Working · On break · Checked out · Salary shown).
+ * Greeting, the dark punch clock, Today's figures, this month's salary, leave balances, month progress and this week.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     session: Session,
     viewModel: HomeViewModel,
     salaryViewModel: SalaryViewModel,
+    overviewViewModel: HomeOverviewViewModel,
     onLogout: () -> Unit,
     onOpenLeave: () -> Unit,
     onOpenMonthlyStatistics: () -> Unit,
@@ -125,9 +105,10 @@ fun HomeScreen(
     unreadNotifications: Int = 0,
     onOpenNotifications: () -> Unit = {}
 ) {
+    val c = SkyTheme.colors
     val state by viewModel.state.collectAsState()
     val salaryState by salaryViewModel.state.collectAsState()
-    val context = LocalContext.current
+    val overview by overviewViewModel.state.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -142,16 +123,15 @@ fun HomeScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(session.token) {
         viewModel.loadToday(session)
+        overviewViewModel.load(session)
     }
 
-    // Recalculate a revealed salary card whenever attendance settles after a change
+    // Recalculate a revealed salary card (and the month figures) whenever attendance settles after a change
     LaunchedEffect(state.attendance?.login, state.attendance?.logout, state.attendance?.breakStartedAt, state.isActionLoading) {
         if (!state.isActionLoading) {
             salaryViewModel.refreshIfRevealed(session)
@@ -169,1282 +149,469 @@ fun HomeScreen(
         )
     }
 
-    val hasStarted = !state.attendance?.login.isNullOrBlank()
-    val hasEnded = !state.attendance?.logout.isNullOrBlank()
+    val attendance = state.attendance
+    val hasStarted = !attendance?.login.isNullOrBlank()
+    val hasEnded = !attendance?.logout.isNullOrBlank()
 
-    // Dynamic live work duration counter
-    var elapsedSeconds by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(state.attendance?.login, state.attendance?.logout, state.attendance?.workedMinutes, hasStarted, hasEnded) {
+    // Live work time (break excluded), ticking while checked in
+    var workedSeconds by remember { mutableLongStateOf(0L) }
+    var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(attendance?.login, attendance?.logout, attendance?.workedMinutes, hasStarted, hasEnded, state.breakSeconds) {
         if (hasStarted && !hasEnded) {
-            val loginStr = state.attendance?.login
-            val checkInInstant = parseInstant(loginStr)
+            val checkIn = parseInstant(attendance?.login)
             while (true) {
-                val now = java.time.Instant.now()
-                val diff = java.time.Duration.between(checkInInstant, now).seconds
-                val safeElapsedSeconds = maxOf(0L, diff)
-                elapsedSeconds = maxOf(0L, safeElapsedSeconds - state.breakSeconds)
+                nowTick = System.currentTimeMillis()
+                val span = Duration.between(checkIn, Instant.ofEpochMilli(nowTick)).seconds.coerceAtLeast(0)
+                workedSeconds = (span - state.breakSeconds).coerceAtLeast(0)
                 delay(1000)
             }
         } else if (hasStarted && hasEnded) {
-            val workedMins = state.attendance?.workedMinutes
-            if (workedMins != null) {
-                elapsedSeconds = (workedMins * 60).toLong()
-            } else {
-                val loginStr = state.attendance?.login
-                val logoutStr = state.attendance?.logout
-                val checkInInstant = parseInstant(loginStr)
-                val checkOutInstant = parseInstant(logoutStr)
-                val diff = java.time.Duration.between(checkInInstant, checkOutInstant).seconds
-                val safeElapsedSeconds = maxOf(0L, diff)
-                elapsedSeconds = maxOf(0L, safeElapsedSeconds - state.breakSeconds)
+            workedSeconds = attendance?.workedMinutes?.let { it * 60L } ?: run {
+                val span = Duration.between(parseInstant(attendance?.login), parseInstant(attendance?.logout)).seconds.coerceAtLeast(0)
+                (span - state.breakSeconds).coerceAtLeast(0)
             }
         } else {
-            elapsedSeconds = 0L
+            workedSeconds = 0L
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(com.skypass.skytrack.ui.components.Glass.PageColor)
-    ) {
-        com.skypass.skytrack.ui.components.GlassBackdrop(Modifier.matchParentSize())
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-                .padding(bottom = 100.dp) // Space for docked nav
+    val shift = remember(session.workShiftName) { ShiftInfo.parse(session.workShiftName) }
+    val isInitialLoad = state.isLoading && attendance == null && overview.updatedAt == null
+
+    Box(Modifier.fillMaxSize().background(c.bg)) {
+        PullToRefreshBox(
+            isRefreshing = overview.isRefreshing && overview.updatedAt != null,
+            onRefresh = {
+                viewModel.loadToday(session)
+                overviewViewModel.load(session)
+                salaryViewModel.refreshIfRevealed(session)
+            },
+            modifier = Modifier.fillMaxSize()
         ) {
-            // Top Header: Calendar Title & Horizontal Date Strip
-            DashboardHeader(
-                unreadNotifications = unreadNotifications,
-                onNotificationClick = onOpenNotifications
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Greeting(session, unreadNotifications, onOpenNotifications, onOpenProfile)
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // User Info Greeting Section
-            UserGreetingSection(
-                name = session.name,
-                employeeId = session.employeeId
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Attendance Action Area:
-            // State 1: Ready to Check-In
-            // State 2: Active Working / Take Break Hero
-            // State 3: On Break Active Hero
-            if (hasStarted && !hasEnded) {
-                if (state.isOnBreak) {
-                    // State 3: On Break Active Hero
-                    OnBreakHero(
-                        state = state,
-                        onResumeWork = {
-                            viewModel.toggleBreak(session)
-                        }
-                    )
+                if (isInitialLoad) {
+                    HomeSkeleton()
                 } else {
-                    // State 2: Active Working / Take Break Hero
-                    CircularBreakHero(
-                        state = state,
-                        elapsedSeconds = elapsedSeconds,
-                        onTakeBreak = {
-                            viewModel.toggleBreak(session)
-                        }
+                    PunchClock(
+                        attendance = attendance,
+                        shift = shift,
+                        hasStarted = hasStarted,
+                        hasEnded = hasEnded,
+                        isOnBreak = state.isOnBreak,
+                        workedSeconds = workedSeconds,
+                        nowMillis = nowTick,
+                        busy = state.isActionLoading || state.isStartingWork || state.isEndingWork,
+                        isStarting = state.isStartingWork,
+                        isEnding = state.isEndingWork,
+                        onCheckIn = { viewModel.startWork(session) },
+                        onCheckOut = { viewModel.endWork(session) },
+                        onToggleBreak = { viewModel.toggleBreak(session) }
                     )
-                }
-            } else {
-                // State 1: Ready to Check-In or State 3: Completed
-                AttendanceClockArea(
-                    state = state,
-                    onAction = {
-                        if (!hasStarted) {
-                            viewModel.startWork(session)
-                        } else if (!hasEnded) {
-                            viewModel.endWork(session)
+
+                    TodayPanel(attendance, shift, hasStarted, hasEnded, workedSeconds, state.breakSeconds)
+
+                    SalaryCard(
+                        state = salaryState,
+                        onToggle = { salaryViewModel.toggle(session) },
+                        onRetry = { salaryViewModel.retry(session) }
+                    )
+
+                    overview.balance?.let { b ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LeaveBalanceCard("Casual leave", b.casual, SkyIcons.umbrella, highlight = true, onClick = onOpenLeave, modifier = Modifier.weight(1f))
+                            LeaveBalanceCard("Sick leave", b.sick, SkyIcons.medical, highlight = false, onClick = onOpenLeave, modifier = Modifier.weight(1f))
                         }
                     }
-                )
+
+                    overview.summary?.let { s ->
+                        MonthProgress(
+                            present = s.presentDays,
+                            workingDays = s.workingDays,
+                            late = overview.lateDays,
+                            leave = s.leaveDays ?: 0,
+                            absent = s.absentDays,
+                            onClick = onOpenMonthlyStatistics
+                        )
+                    }
+
+                    if (overview.week.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SkySectionTitle("This week", action = "See all", onAction = onOpenMonthlyStatistics)
+                            overview.week.forEach { day -> WeekDayRow(day, todayLive = if (day.date.take(10) == LocalDate.now(OFFICE_ZONE).toString()) attendance else null, workedSeconds = workedSeconds) }
+                        }
+                    }
+
+                    Text(
+                        text = overview.updatedAt?.let { "Last updated ${it.format(TIME_12)} · Pull down to refresh" } ?: "Pull down to refresh",
+                        style = SkyType.caption,
+                        color = c.text3,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Attendance Stats Grid (3 Metrics Cards)
-            AttendanceMetricsGrid(
-                attendance = state.attendance,
-                isCheckedIn = hasStarted && !hasEnded,
-                isOnBreak = state.isOnBreak,
-                breakSeconds = state.breakSeconds,
-                elapsedSeconds = elapsedSeconds
-            )
-
-            // State 2: End Shift / Check-Out Wide Action Button
-            if (hasStarted && !hasEnded) {
-                Spacer(modifier = Modifier.height(12.dp))
-                CheckOutActionButton(
-                    isLoading = state.isActionLoading || state.isEndingWork,
-                    isOnBreak = state.isOnBreak,
-                    onEndShift = { viewModel.endWork(session) }
-                )
-            }
-
-            // This month's salary (hidden until the eye icon is tapped)
-            Spacer(modifier = Modifier.height(16.dp))
-            SalaryCard(
-                state = salaryState,
-                onToggle = { salaryViewModel.toggle(session) },
-                onRetry = { salaryViewModel.retry(session) }
-            )
         }
 
-        // Docked Bottom Navigation Bar
-        com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock(
-            currentTab = com.skypass.skytrack.ui.components.SkyTrackNavTab.HOME,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
-            onHomeClick = { /* Already Home */ },
+        SkyTrackBottomNavigationDock(
+            currentTab = SkyTrackNavTab.HOME,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            onHomeClick = { },
             onLeavesClick = onOpenLeave,
             onAnalyticsClick = onOpenMonthlyStatistics,
             onProfileClick = onOpenProfile
         )
-
-        // SkyTrack Global Loading Dialog
-        com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay(
-            visible = state.isLoading || state.isActionLoading || state.isStartingWork || state.isEndingWork
-        )
     }
 }
 
-data class StitchCalendarDay(
-    val dayNumber: String,
-    val dayOfWeek: String,
-    val isToday: Boolean
-)
+/** Shift name and times from the server's shift label, e.g. "General Shift (10:00 - 19:00)" */
+internal data class ShiftInfo(val name: String, val start: LocalTime?, val end: LocalTime?) {
+    val timesLabel: String?
+        get() = if (start != null && end != null) "${start.format(TIME_12)} – ${end.format(TIME_12)}" else null
 
-@Composable
-fun DashboardHeader(
-    modifier: Modifier = Modifier,
-    unreadNotifications: Int = 0,
-    onNotificationClick: () -> Unit = {}
-) {
-    val today = remember { LocalDate.now() }
-    val currentMonthYear = remember(today) {
-        try {
-            today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-        } catch (_: Exception) {
-            "${today.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${today.year}"
-        }
-    }
-
-    // 8 items centered around today (offset -4 to +3, so today is the 5th item matching Stitch layout)
-    val daysList = remember(today) {
-        (-4..3).map { offset ->
-            val date = today.plusDays(offset.toLong())
-            StitchCalendarDay(
-                dayNumber = date.dayOfMonth.toString(),
-                dayOfWeek = date.format(DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)),
-                isToday = (offset == 0)
-            )
-        }
-    }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Calendar Title Row (Calendar Icon, Attendance subtitle, Current Month & Year, Notification Bell)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Calendar Icon Card (p-2 rounded-xl bg-white shadow-sm border border-slate-100 text-brand)
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .glass(RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CalendarToday,
-                    contentDescription = "Calendar",
-                    tint = BrandColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column {
-                Text(
-                    text = "Attendance",
-                    color = Slate400,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                )
-                Text(
-                    text = currentMonthYear,
-                    color = Slate900,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Notification Bell Icon Button
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .glass(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onNotificationClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Notifications,
-                    contentDescription = if (unreadNotifications > 0) "Notifications, $unreadNotifications unread" else "Notifications",
-                    tint = Slate700,
-                    modifier = Modifier.size(20.dp)
-                )
-                if (unreadNotifications > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 5.dp, end = 5.dp)
-                            .size(16.dp)
-                            .background(BrandColor, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (unreadNotifications > 9) "9+" else unreadNotifications.toString(),
-                            color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 9.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Horizontal Date Strip Row (#date-strip-container)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            daysList.forEach { item ->
-                DateStripItem(
-                    day = item.dayNumber,
-                    dayOfWeek = item.dayOfWeek,
-                    isSelected = item.isToday,
-                    onClick = {
-                        // Clicking other dates does nothing
-                    }
-                )
-            }
+    companion object {
+        fun parse(label: String?): ShiftInfo {
+            val text = label.orEmpty().trim()
+            val name = text.substringBefore("(").trim().ifBlank { "Your shift" }
+            val times = Regex("""(\d{1,2}):(\d{2})""").findAll(text).mapNotNull { m ->
+                val h = m.groupValues[1].toInt(); val min = m.groupValues[2].toInt()
+                if (h in 0..23 && min in 0..59) LocalTime.of(h, min) else null
+            }.toList()
+            return ShiftInfo(name, times.getOrNull(0) ?: ReminderRules.shiftStart(text), times.getOrNull(1))
         }
     }
 }
 
 @Composable
-fun DateStripItem(
-    day: String,
-    dayOfWeek: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "date_scale"
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isSelected) BrandSubtleColor else CardSurface,
-        animationSpec = tween(durationMillis = 180),
-        label = "date_bg"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isSelected) BrandColor else Slate200.copy(alpha = 0.8f),
-        animationSpec = tween(durationMillis = 180),
-        label = "date_border"
-    )
-    val dayColor by animateColorAsState(
-        targetValue = if (isSelected) BrandColor else Slate800,
-        animationSpec = tween(durationMillis = 180),
-        label = "date_num_color"
-    )
-    val dayOfWeekColor by animateColorAsState(
-        targetValue = if (isSelected) BrandColor else Slate400,
-        animationSpec = tween(durationMillis = 180),
-        label = "date_dow_color"
-    )
-
-    com.skypass.skytrack.ui.components.GlassSurface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        border = if (isSelected) BorderStroke(2.dp, borderColor) else null,
-        elevation = if (isSelected) 6.dp else 3.dp,
-        modifier = Modifier
-            .scale(scale)
-            .width(42.dp)
-            .height(64.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
+private fun Greeting(session: Session, unread: Int, onBell: () -> Unit, onProfile: () -> Unit) {
+    val c = SkyTheme.colors
+    val hour = LocalTime.now().hour
+    val greeting = when {
+        hour < 12 -> "Good morning,"
+        hour < 17 -> "Good afternoon,"
+        else -> "Good evening,"
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SkyAvatar(session.name, session.profilePhotoUrl, modifier = Modifier.clickable(onClick = onProfile))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(greeting, style = SkyType.subtitle, color = c.text2)
             Text(
-                text = day,
-                color = dayColor,
-                fontSize = if (isSelected) 16.sp else 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = dayOfWeek,
-                color = dayOfWeekColor,
-                fontSize = 10.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                session.name.trim().substringBefore(" ").ifBlank { session.employeeId },
+                style = SkyType.greetingName,
+                color = c.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-fun UserGreetingSection(
-    name: String,
-    employeeId: String
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Good day,",
-            color = Slate400,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 0.5.sp
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = name.ifBlank { "Employee" },
-                color = Slate900,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp
+        SkyChip(LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)))
+        Box {
+            SkyIconButton(
+                SkyIcons.bell,
+                onClick = onBell,
+                elevated = true,
+                contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications"
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Slate100)
-                    .border(1.dp, Slate200.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = employeeId.ifBlank { "" },
-                    color = Slate500,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                )
-            }
-        }
-    }
-}
-
-/**
- * State 3: On Break Active Hero
- * Shown when user clicks "Take Break" button in State 2.
- */
-@Composable
-fun OnBreakHero(
-    state: HomeUiState,
-    onResumeWork: () -> Unit
-) {
-    val breakHours = state.breakSeconds / 3600
-    val breakMinutes = (state.breakSeconds % 3600) / 60
-    val breakSecs = state.breakSeconds % 60
-    val breakTimeDisplay = if (breakHours > 0) {
-        String.format(Locale.ENGLISH, "%02d:%02d:%02d", breakHours, breakMinutes, breakSecs)
-    } else {
-        String.format(Locale.ENGLISH, "%02d:%02d", breakMinutes, breakSecs)
-    }
-
-    val radarTransition = rememberInfiniteTransition(label = "amberPulse")
-    val pulseDotAlpha by radarTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "amberDot"
-    )
-
-    val resumeInteraction = remember { MutableInteractionSource() }
-    val isResumePressed by resumeInteraction.collectIsPressedAsState()
-    val resumeScale by animateFloatAsState(
-        targetValue = if (isResumePressed) 0.95f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "resumeScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier.size(256.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // 1. SVG Circular Gauge Accent with Amber Arc (viewBox 0 0 240 240, r=106, stroke=10)
-            // Active arc: stroke="#f59e0b", stroke-dasharray="666", stroke-dashoffset="440" -> 122 degrees
-            Box(
-                modifier = Modifier
-                    .size(232.dp)
-                    .drawBehind {
-                        val strokeW = 10.dp.toPx()
-                        // Track: stroke="#f1f5f9"
-                        drawCircle(
-                            color = Slate100,
-                            style = Stroke(strokeW)
-                        )
-                        // 1 hour = 3600 seconds max for break
-                        val breakSweep = (state.breakSeconds.toFloat() / 3600f) * 360f
-                        drawArc(
-                            color = Amber500,
-                            startAngle = -90f,
-                            sweepAngle = breakSweep.coerceIn(0f, 360f),
-                            useCenter = false,
-                            style = Stroke(strokeW, cap = StrokeCap.Round)
-                        )
-                    }
-            )
-
-            // 2. Outer decorative pulse ring: inset-2 (8.dp) border border-amber-200/60
-            Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .border(1.dp, Amber200.copy(alpha = 0.6f), CircleShape)
-            )
-
-            // 3. Central interactive container (w-48 h-48 = 192.dp)
-            Box(
-                modifier = Modifier
-                    .size(192.dp)
-                    .glass(CircleShape)
-                    .drawBehind {
-                        // Dashed inner ring: inset-2.5 (10.dp) border-dashed border-amber-200/80
-                        val inset = 10.dp.toPx()
-                        drawCircle(
-                            color = Amber200.copy(alpha = 0.8f),
-                            radius = (size.minDimension / 2) - inset,
-                            style = Stroke(
-                                width = 1.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                            )
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(12.dp)
+            if (unread > 0) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(c.red),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Top Pill: On Break • Active
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Amber50)
-                            .border(1.dp, Amber200.copy(alpha = 0.8f), CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Amber500.copy(alpha = pulseDotAlpha))
-                        )
-                        Text(
-                            text = "On Break • Active",
-                            color = Amber600,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    // Break Duration Live Timer (text-3xl font-extrabold)
-                    Text(
-                        text = breakTimeDisplay,
-                        color = Slate900,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp
-                    )
-
-                    // Subtext: Break Duration (1h Max)
-                    Text(
-                        text = "Break Duration (1h Max)",
-                        color = Slate400,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // End Break Button
-                    Button(
-                        onClick = onResumeWork,
-                        enabled = !state.isActionLoading,
-                        modifier = Modifier
-                            .scale(resumeScale)
-                            .height(30.dp)
-                            .tintedGlass(CircleShape, BrandColor, elevation = 4.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        interactionSource = resumeInteraction
-                    ) {
-                        Text(
-                            text = "End Break",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                    }
+                    Text(if (unread > 9) "9+" else unread.toString(), style = SkyType.micro.copy(fontWeight = SkyType.number20.fontWeight), color = c.onRed)
                 }
             }
         }
     }
 }
 
-/**
- * State 2: Circular Break Action Hero
- * Shown after clicking Check-In (Active Working).
- */
 @Composable
-fun CircularBreakHero(
-    state: HomeUiState,
-    elapsedSeconds: Long,
-    onTakeBreak: () -> Unit
-) {
-    val hours = elapsedSeconds / 3600
-    val minutes = (elapsedSeconds % 3600) / 60
-    val seconds = elapsedSeconds % 60
-    val durationText = remember(elapsedSeconds) {
-        String.format(Locale.ENGLISH, "%02d:%02d:%02d", hours, minutes, seconds)
-    }
-
-    // Tap feedback
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "breakButtonScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier.size(256.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // 1. SVG Circular Gauge Accent (viewBox 0 0 240 240, r=106, stroke=10)
-            Box(
-                modifier = Modifier
-                    .size(232.dp)
-                    .drawBehind {
-                        val strokeW = 10.dp.toPx()
-                        // Base track: stroke="#f1f5f9"
-                        drawCircle(
-                            color = Slate100,
-                            style = Stroke(strokeW)
-                        )
-                        // Active gauge arc: stroke="#e53935", stroke-dasharray="666", stroke-dashoffset="500"
-                        // 8 hours = 28800 seconds max
-                        val sweep = (elapsedSeconds.toFloat() / 28800f) * 360f
-                        drawArc(
-                            color = BrandColor,
-                            startAngle = -90f,
-                            sweepAngle = sweep.coerceIn(0f, 360f),
-                            useCenter = false,
-                            style = Stroke(strokeW, cap = StrokeCap.Round)
-                        )
-                    }
-            )
-
-            // 2. Outer decorative pulse ring: border border-amber-200/60 (inset-2: 8.dp)
-            Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .border(1.dp, Amber200.copy(alpha = 0.6f), CircleShape)
-            )
-
-            // 3. Central interactive break container button (w-48 h-48 = 192.dp)
-            Box(
-                modifier = Modifier
-                    .scale(scale)
-                    .size(192.dp)
-                    .glass(CircleShape)
-                    .drawBehind {
-                        // Dashed inner accent ring: inset-2.5 (10.dp) border-dashed border-amber-200/80
-                        val inset = 10.dp.toPx()
-                        drawCircle(
-                            color = Amber200.copy(alpha = 0.8f),
-                            radius = (size.minDimension / 2) - inset,
-                            style = Stroke(
-                                width = 1.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                            )
-                        )
-                    }
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = !state.isActionLoading,
-                        onClick = onTakeBreak
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    // Start Break Action Pill
-                    val isOnBreak = state.isOnBreak
-                    val pillBg = if (isOnBreak) Color(0xFFFEF3C7) else Amber50
-                    val pillBorder = if (isOnBreak) Amber600 else Amber200.copy(alpha = 0.6f)
-                    val pillText = if (isOnBreak) "End Break" else "Start Break"
-
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(pillBg)
-                            .border(1.dp, pillBorder, CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocalCafe,
-                            contentDescription = "Break",
-                            tint = Amber600,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = pillText,
-                            color = Amber600,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.2).sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Work Duration Label
-                    Text(
-                        text = "WORK DURATION",
-                        color = Slate400,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    // Dynamic Live Counter
-                    Text(
-                        text = durationText,
-                        color = Slate900,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    // Break Policy Subtext
-                    val subtext = if (state.isOnBreak) {
-                        val breakMin = state.breakSeconds / 60
-                        val breakSec = state.breakSeconds % 60
-                        String.format(Locale.ENGLISH, "On Break • %02d:%02d elapsed", breakMin, breakSec)
-                    } else {
-                        "Tea / Lunch • 1h allowed"
-                    }
-                    Text(
-                        text = subtext,
-                        color = if (state.isOnBreak) Amber600 else Slate400,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * State 1: Ready to Check-In or State 3: Completed
- */
-@Composable
-fun AttendanceClockArea(
-    state: HomeUiState,
-    onAction: () -> Unit
-) {
-    val hasStarted = !state.attendance?.login.isNullOrBlank()
-    val hasEnded = !state.attendance?.logout.isNullOrBlank()
-    val isLoading = state.isActionLoading || state.isStartingWork || state.isEndingWork
-
-    val elapsedSeconds = remember(state.attendance, state.breakSeconds) {
-        val loginStr = state.attendance?.login
-        val logoutStr = state.attendance?.logout
-        val workedMins = state.attendance?.workedMinutes
-        if (loginStr != null && logoutStr != null) {
-            if (workedMins != null) {
-                (workedMins * 60).toLong()
-            } else {
-                val startTime = parseInstant(loginStr)
-                val endTime = parseInstant(logoutStr)
-                val diff = java.time.Duration.between(startTime, endTime).seconds
-                maxOf(0L, maxOf(0L, diff) - state.breakSeconds)
-            }
-        } else {
-            0L
-        }
-    }
-
-    // Live Clock ticker formatting
-    var currentTimeStr by remember {
-        mutableStateOf(LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)))
-    }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000)
-            currentTimeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
-        }
-    }
-
-    // Concentric pulse radar animation matching Stitch CSS
-    val radarTransition = rememberInfiniteTransition(label = "radar")
-    val radarScale by radarTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "radarScale"
-    )
-    val radarAlpha by radarTransition.animateFloat(
-        initialValue = 0.7f,
-        targetValue = 0.3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "radarAlpha"
-    )
-
-    // Pulse dot for status pill (animate-pulse)
-    val pulseDotAlpha by radarTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseDot"
-    )
-
-    // Interaction feedback (active:scale-95)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val buttonScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "buttonScale"
-    )
-
-    // Container matching Stitch: w-64 h-64 (256.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier.size(256.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // 1. Outer diagonal striped track (radar-ring + striped-pattern)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .scale(radarScale)
-                    .clip(CircleShape)
-                    .drawBehind {
-                        val stripeColor = BrandColor.copy(alpha = 0.045f * radarAlpha)
-                        val step = 14.dp.toPx()
-                        val strokeW = 4.dp.toPx()
-                        for (offset in -size.width.toInt()..(size.width.toInt() * 2) step step.toInt()) {
-                            drawLine(
-                                color = stripeColor,
-                                start = Offset(offset.toFloat(), 0f),
-                                end = Offset(offset.toFloat() + size.height, size.height),
-                                strokeWidth = strokeW
-                            )
-                        }
-                        // Outer border: border-slate-200/60
-                        drawCircle(
-                            color = Slate200.copy(alpha = 0.6f * radarAlpha),
-                            style = Stroke(1.dp.toPx())
-                        )
-                    }
-            )
-
-            // 2. Intermediate soft shadow ring (inset-3: 232.dp)
-            Box(
-                modifier = Modifier
-                    .size(232.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.9f),
-                                Slate50
-                            )
-                        )
-                    )
-                    .border(1.dp, Slate100, CircleShape)
-            )
-
-            // 3. Circular Progress Ring (viewBox 0 0 260 260, r=118, stroke=5)
-            Box(
-                modifier = Modifier
-                    .size(232.dp)
-                    .drawBehind {
-                        val strokeWidthPx = 5.dp.toPx()
-                        // Outer shift background track circle (#f1f5f9)
-                        drawCircle(
-                            color = Slate100,
-                            style = Stroke(strokeWidthPx)
-                        )
-                        // Outer active shift progress arc (#e53935)
-                        val sweep = (elapsedSeconds.toFloat() / 28800f) * 360f
-                        drawArc(
-                            color = BrandColor,
-                            startAngle = -90f,
-                            sweepAngle = sweep.coerceIn(0f, 360f),
-                            useCenter = false,
-                            style = Stroke(strokeWidthPx, cap = StrokeCap.Round)
-                        )
-                    }
-            )
-
-            // 4. Atmospheric Red Backlight Glow
-            Box(
-                modifier = Modifier
-                    .size(216.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                BrandColor.copy(alpha = 0.22f),
-                                BrandColor.copy(alpha = 0.08f),
-                                Color.Transparent
-                            )
-                        ),
-                        shape = CircleShape
-                    )
-            )
-
-            // 5. Central Touch Button Surface (w-48 h-48 = 192.dp)
-            Box(
-                modifier = Modifier
-                    .scale(buttonScale)
-                    .size(192.dp)
-                    .glass(CircleShape)
-                    .drawBehind {
-                        // Dashed highlight ring
-                        val inset = 8.dp.toPx()
-                        drawCircle(
-                            color = Slate200,
-                            radius = (size.minDimension / 2) - inset,
-                            style = Stroke(
-                                width = 1.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                            )
-                        )
-                    }
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = !isLoading && !hasEnded,
-                        onClick = onAction
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    // Status Badge Indicator Pill
-                    val pillBg = if (hasEnded) Slate100 else Emerald50
-                    val pillBorder = if (hasEnded) Slate200 else Emerald100
-                    val pillText = if (hasEnded) Slate600 else Emerald600
-                    val dotColor = if (hasEnded) Slate400 else Emerald500
-                    val statusTitle = if (hasEnded) "Completed" else "Ready"
-
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(pillBg)
-                            .border(1.dp, pillBorder, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(dotColor.copy(alpha = pulseDotAlpha))
-                        )
-                        Text(
-                            text = statusTitle,
-                            color = pillText,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Main Primary Action Label
-                    val label = if (hasEnded) "Completed" else "Check-In"
-                    Text(
-                        text = label,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Slate900,
-                        letterSpacing = (-0.5).sp
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Secondary tap hint / time counter
-//                    val hint = if (hasEnded) "Tap to record next session" else "Current time: $currentTimeStr"
-                    val hint = "Current time: $currentTimeStr"
-                    Text(
-                        text = hint,
-                        color = Slate400,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * State 2: Check-Out Action Section (Wide white button)
- */
-@Composable
-fun CheckOutActionButton(
-    isLoading: Boolean,
-    isOnBreak: Boolean = false,
-    onEndShift: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "checkoutButtonScale"
-    )
-
-    val isButtonEnabled = !isLoading && !isOnBreak
-    val containerBg = if (isOnBreak) Slate100 else CardSurface
-    val textLabel = if (isOnBreak) "End Break before Check-Out" else "End Shift / Check-Out"
-    val textColor = if (isOnBreak) Slate400 else Slate700
-    val iconTint = if (isOnBreak) Slate400 else BrandColor
-
-    Button(
-        onClick = onEndShift,
-        enabled = isButtonEnabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .height(50.dp)
-            .glass(RoundedCornerShape(16.dp), elevation = if (isOnBreak) 0.dp else 6.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isOnBreak) Slate100.copy(alpha = 0.45f) else Color.Transparent,
-            contentColor = textColor,
-            disabledContainerColor = Slate100.copy(alpha = 0.45f),
-            disabledContentColor = Slate400
-        ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-        interactionSource = interactionSource
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = textLabel,
-                color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.2.sp
-            )
-        }
-    }
-}
-
-/**
- * Metrics Grid: Check-In, Break Time, Active Hours
- */
-@Composable
-fun AttendanceMetricsGrid(
+private fun PunchClock(
     attendance: AttendanceDto?,
-    isCheckedIn: Boolean,
-    isOnBreak: Boolean = false,
-    breakSeconds: Long = 0L,
-    elapsedSeconds: Long = 0L
+    shift: ShiftInfo,
+    hasStarted: Boolean,
+    hasEnded: Boolean,
+    isOnBreak: Boolean,
+    workedSeconds: Long,
+    nowMillis: Long,
+    busy: Boolean,
+    isStarting: Boolean,
+    isEnding: Boolean,
+    onCheckIn: () -> Unit,
+    onCheckOut: () -> Unit,
+    onToggleBreak: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Metric Card 1: Check-In
-        val checkInVal = when {
-            !attendance?.login.isNullOrBlank() -> formatDisplayTime(attendance?.login)
-            else -> "--:--"
-        }
-        AttendanceStatCard(
-            modifier = Modifier.weight(1f),
-            title = "Check-In",
-            value = checkInVal,
-            icon = Icons.Rounded.AccessTime,
-            iconBg = Amber50,
-            iconTint = Amber500
-        )
-
-        // Metric Card 2: Break Time
-        val breakMinutes = breakSeconds / 60
-        val breakSecs = breakSeconds % 60
-        val breakVal = String.format(Locale.ENGLISH, "%02d:%02d", breakMinutes, breakSecs)
-
-        AttendanceStatCard(
-            modifier = Modifier.weight(1f),
-            title = "Break (1h Max)",
-            value = breakVal,
-            icon = Icons.Rounded.LocalCafe,
-            iconBg = Orange50,
-            iconTint = Orange500
-        )
-
-        // Metric Card 3: Total Active Hours
-        val activeHours = elapsedSeconds / 3600
-        val activeMins = (elapsedSeconds % 3600) / 60
-        val activeHoursVal = when {
-            !attendance?.hours.isNullOrBlank() -> attendance?.hours.orEmpty()
-            isCheckedIn -> String.format(Locale.ENGLISH, "%02dh %02dm", activeHours, activeMins)
-            else -> "--:--"
-        }
-        val activeHoursTitle = if (isCheckedIn) "Active Hours" else "Total Hours"
-
-        AttendanceStatCard(
-            modifier = Modifier.weight(1f),
-            title = activeHoursTitle,
-            value = activeHoursVal,
-            icon = Icons.Rounded.BarChart,
-            iconBg = Blue50,
-            iconTint = Blue600
-        )
-    }
-}
-
-@Composable
-fun AttendanceStatCard(
-    modifier: Modifier,
-    title: String,
-    value: String,
-    icon: ImageVector,
-    iconBg: Color,
-    iconTint: Color
-) {
-    Box(
-        modifier = modifier
-            .height(104.dp)
-            .glass(RoundedCornerShape(16.dp))
-    ) {
-        // Top-right subtle pattern track
-        Canvas(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .width(48.dp)
-                .fillMaxHeight()
-        ) {
-            val dotColor = Slate200.copy(alpha = 0.4f)
-            val step = 10.dp.toPx()
-            for (x in 0..size.width.toInt() step step.toInt()) {
-                for (y in 0..size.height.toInt() step step.toInt()) {
-                    drawCircle(
-                        color = dotColor,
-                        radius = 1.2.dp.toPx(),
-                        center = Offset(x.toFloat(), y.toFloat())
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Icon Box
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            // Stat Text
-            Column {
-                Text(
-                    text = value,
-                    color = Slate800,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.2).sp
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = title,
-                    color = Slate400,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun DockedBottomNavigationBar(
-    modifier: Modifier = Modifier,
-    onHomeClick: () -> Unit = {},
-    onLeavesClick: () -> Unit = {},
-    onAnalyticsClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
-) {
-    com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock(
-        currentTab = com.skypass.skytrack.ui.components.SkyTrackNavTab.HOME,
-        modifier = modifier,
-        onHomeClick = onHomeClick,
-        onLeavesClick = onLeavesClick,
-        onAnalyticsClick = onAnalyticsClick,
-        onProfileClick = onProfileClick
-    )
-}
-
-// Strings without a timezone are legacy server values formatted in India time; ISO timestamps carry their own offset.
-private fun parseInstant(timeStr: String?): java.time.Instant {
-    if (timeStr.isNullOrBlank()) return java.time.Instant.now()
-    val trimmed = timeStr.trim()
-    return try {
+    val h = HeroColors
+    val isLate = attendance?.status.equals("late", ignoreCase = true)
+    val checkInTime = displayTime(attendance?.login)
+    HeroCard {
+        // Status badge
         when {
-            trimmed.contains("T") || trimmed.endsWith("Z", ignoreCase = true) -> {
-                try {
-                    java.time.Instant.parse(trimmed)
-                } catch (_: Exception) {
-                    try {
-                        java.time.OffsetDateTime.parse(trimmed).toInstant()
-                    } catch (_: Exception) {
-                        java.time.LocalDateTime.parse(trimmed).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant()
-                    }
+            !hasStarted -> HeroBadge("Ready", h.text2)
+            hasEnded -> HeroBadge("Done for today", h.success)
+            isOnBreak -> HeroBadge("On break", h.warning)
+            isLate -> HeroBadge("Working · Late", h.warning)
+            else -> HeroBadge("Working · On time", h.success)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val shiftLine = when {
+                !hasStarted && shift.start != null -> "${shift.name} · starts ${shift.start.format(TIME_12)}"
+                shift.timesLabel != null -> "${shift.name} · ${shift.timesLabel}"
+                else -> shift.name
+            }
+            Text(shiftLine, style = SkyType.subtitle, color = h.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            when {
+                !hasStarted -> {
+                    Text("00:00:00", style = SkyType.clock, color = h.text3)
+                    Text("Not checked in yet", style = SkyType.body, color = h.text2)
+                }
+                hasEnded -> {
+                    Text(formatHoursMinutes(workedSeconds), style = SkyType.clock, color = h.text)
+                    Text("Worked today · in $checkInTime · out ${displayTime(attendance?.logout)}", style = SkyType.body, color = h.text2)
+                }
+                isOnBreak -> {
+                    val breakStart = attendance?.breakStartedAt?.let { ReminderRules.parseInstant(it) }
+                    val breakSeconds = breakStart?.let { Duration.between(it, Instant.ofEpochMilli(nowMillis)).seconds.coerceAtLeast(0) } ?: 0
+                    val elapsed = formatMinutesSeconds(breakSeconds)
+                    Text(elapsed, style = SkyType.clock, color = h.warning, modifier = Modifier.semantics { contentDescription = "Break time $elapsed" })
+                    Text("On break · $elapsed elapsed", style = SkyType.body, color = h.text2)
+                }
+                else -> {
+                    val clock = formatClock(workedSeconds)
+                    Text(clock, style = SkyType.clock, color = h.text, modifier = Modifier.semantics { contentDescription = "Worked $clock" })
+                    Text("Working since $checkInTime", style = SkyType.body, color = h.text2)
                 }
             }
-            trimmed.contains("AM", ignoreCase = true) || trimmed.contains("PM", ignoreCase = true) -> {
-                val localTime = LocalTime.parse(trimmed, DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
-                java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).atTime(localTime).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant()
-            }
-            trimmed.count { it == ':' } == 2 -> {
-                val localTime = LocalTime.parse(trimmed, DateTimeFormatter.ofPattern("HH:mm:ss"))
-                java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).atTime(localTime).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant()
-            }
-            trimmed.count { it == ':' } == 1 -> {
-                val localTime = LocalTime.parse(trimmed, DateTimeFormatter.ofPattern("HH:mm"))
-                java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).atTime(localTime).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant()
+        }
+
+        // Result line
+        when {
+            hasEnded -> ResultLine(SkyIcons.check, h.success, "Checked out at ${displayTime(attendance?.logout)}. See you tomorrow.")
+            hasStarted && !isOnBreak && isLate -> ResultLine(SkyIcons.alert, h.warning, "Checked in at $checkInTime. You were late today.")
+            hasStarted && !isOnBreak -> ResultLine(SkyIcons.check, h.success, "Checked in at $checkInTime. You're on time.")
+        }
+
+        // Actions
+        when {
+            !hasStarted -> SkySlideButton("Check in", onClick = onCheckIn, loading = isStarting, enabled = !busy || isStarting)
+            hasEnded -> Unit
+            isOnBreak -> {
+                EndBreakButton(onClick = onToggleBreak, loading = busy)
+                ResultLine(SkyIcons.info, h.text2, "End your break before checking out.")
             }
             else -> {
-                java.time.Instant.now()
+                SkySlideButton("Check out", onClick = onCheckOut, loading = isEnding, enabled = !busy || isEnding)
+                HeroGlassButton("Start break", onClick = onToggleBreak, icon = SkyIcons.coffee, loading = busy && !isEnding, enabled = !busy, modifier = Modifier.fillMaxWidth())
             }
         }
-    } catch (_: Exception) {
-        java.time.Instant.now()
     }
 }
 
-private fun formatDisplayTime(timeStr: String?): String {
-    if (timeStr.isNullOrBlank()) return "--:--"
-    return try {
-        val instant = parseInstant(timeStr)
-        instant.atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
-    } catch (_: Exception) {
-        timeStr
+/** Light pill on the dark punch clock (Figma: Break action on "Home / On break") */
+@Composable
+private fun EndBreakButton(onClick: () -> Unit, loading: Boolean) {
+    val h = HeroColors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .clip(CircleShape)
+            .background(h.ink)
+            .clickable(enabled = !loading, role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(20.dp), color = h.onInk, strokeWidth = 2.dp)
+        } else {
+            SkyIcon(SkyIcons.coffee, h.onInk)
+            Spacer(Modifier.width(8.dp))
+            Text("End break", style = SkyType.button16, color = h.onInk)
+        }
     }
+}
+
+@Composable
+private fun ResultLine(icon: Int, color: Color, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        SkyIcon(icon, color, size = 16.dp, modifier = Modifier.padding(top = 1.dp))
+        Text(text, style = SkyType.subtitleMedium, color = color, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TodayPanel(attendance: AttendanceDto?, shift: ShiftInfo, hasStarted: Boolean, hasEnded: Boolean, workedSeconds: Long, breakSeconds: Long) {
+    SoftPanel(title = "Today", trailing = { SkyChip(shift.name, bordered = false, textColor = SkyTheme.colors.text2) }) {
+        StatRow {
+            StatTile("Check-in", if (hasStarted) displayTime(attendance?.login) else "—", Modifier.weight(1f), icon = SkyIcons.clock)
+            StatTile("Breaks", if (breakSeconds > 0) formatShortDuration(breakSeconds) else "0m", Modifier.weight(1f), icon = SkyIcons.coffee)
+        }
+        StatRow {
+            StatTile(if (hasEnded) "Worked" else "Worked so far", formatShortDuration(workedSeconds), Modifier.weight(1f), icon = SkyIcons.timer)
+            StatTile("Check-out", if (hasEnded) displayTime(attendance?.logout) else "—", Modifier.weight(1f), icon = SkyIcons.logout)
+        }
+    }
+}
+
+@Composable
+private fun LeaveBalanceCard(title: String, item: LeaveBalanceItemDto?, icon: Int, highlight: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = SkyTheme.colors
+    val total = ((item?.allocated ?: 0f) + (item?.adjusted ?: 0f))
+    val available = item?.balance ?: (total - (item?.used ?: 0f))
+    SkyCard(modifier = modifier, onClick = onClick, verticalSpacing = 10.dp) {
+        IconCircle(icon, if (highlight) c.redSoft else c.surface2, if (highlight) c.red else c.text, size = 44.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = SkyType.subtitle, color = c.text2)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(formatDays(available), style = SkyType.bigNumber, color = if (highlight) c.red else c.text)
+                Text("of ${formatDays(total)} available", style = SkyType.caption, color = c.text2, modifier = Modifier.padding(bottom = 5.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthProgress(present: Int, workingDays: Int, late: Int, leave: Int, absent: Int, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    val monthName = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH))
+    SkyCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$monthName workdays", style = SkyType.bodyMedium, color = c.text, modifier = Modifier.weight(1f))
+            Text(present.toString(), style = SkyType.number20, color = c.red)
+            Text(" / $workingDays", style = SkyType.body, color = c.text2)
+        }
+        SkyProgressBar(if (workingDays > 0) present.toFloat() / workingDays else 0f)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkyStatusBadge("$late late", if (late > 0) BadgeTone.WARNING else BadgeTone.NEUTRAL)
+            SkyStatusBadge("$leave leave", BadgeTone.NEUTRAL)
+            SkyStatusBadge("$absent absent", if (absent > 0) BadgeTone.DANGER else BadgeTone.NEUTRAL)
+        }
+    }
+}
+
+@Composable
+private fun WeekDayRow(day: MonthlyAttendanceDto, todayLive: AttendanceDto?, workedSeconds: Long) {
+    val c = SkyTheme.colors
+    val date = runCatching { LocalDate.parse(day.date.take(10)) }.getOrNull()
+    val isToday = todayLive != null
+    val status = day.status.lowercase()
+    val checkIn = todayLive?.login ?: day.login ?: day.rawCheckIn
+    val checkOut = todayLive?.logout ?: day.logout ?: day.rawCheckOut
+    val title = when {
+        !checkIn.isNullOrBlank() && !checkOut.isNullOrBlank() -> "${displayTime(checkIn)} – ${displayTime(checkOut)}"
+        !checkIn.isNullOrBlank() && isToday -> "${displayTime(checkIn)} – now"
+        !checkIn.isNullOrBlank() -> displayTime(checkIn)
+        status == "leave" -> "On leave"
+        status == "holiday" -> "Holiday"
+        status == "weekend" -> "Week off"
+        status == "absent" -> "No check-in"
+        else -> "—"
+    }
+    val subtitle = when {
+        isToday && checkOut.isNullOrBlank() && !checkIn.isNullOrBlank() -> "${formatShortDuration(workedSeconds)} so far"
+        day.workedMinutes != null && day.workedMinutes > 0 -> "${formatShortDuration(day.workedMinutes * 60L)} worked"
+        !day.hours.isNullOrBlank() && day.hours != "—" -> "${day.hours} worked"
+        else -> date?.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)).orEmpty()
+    }
+    val (label, tone) = when {
+        isToday && checkOut.isNullOrBlank() && !checkIn.isNullOrBlank() -> "Working" to BadgeTone.SUCCESS
+        status == "late" -> "Late" to BadgeTone.WARNING
+        status == "present" -> "On time" to BadgeTone.SUCCESS
+        status == "absent" -> "Absent" to BadgeTone.DANGER
+        status == "leave" -> "Leave" to BadgeTone.NEUTRAL
+        status == "holiday" -> "Holiday" to BadgeTone.NEUTRAL
+        status == "weekend" -> "Week off" to BadgeTone.NEUTRAL
+        status == "incomplete" -> "Incomplete" to BadgeTone.WARNING
+        else -> day.status.replaceFirstChar { it.uppercase() } to BadgeTone.NEUTRAL
+    }
+    SkyCard(radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier
+                    .width(50.dp)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isToday) c.ink else c.surface2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(date?.format(DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH))?.uppercase().orEmpty(), style = SkyType.micro, color = if (isToday) c.onInk else c.text2)
+                Text(date?.dayOfMonth?.toString().orEmpty(), style = SkyType.button17.copy(fontWeight = SkyType.number20.fontWeight), color = if (isToday) c.onInk else c.text)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = SkyType.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = SkyType.subtitle, color = c.text2, maxLines = 1)
+            }
+            SkyStatusBadge(label, tone)
+        }
+    }
+}
+
+/** Figma: Home / Loading — grey placeholders while today's attendance loads */
+@Composable
+private fun HomeSkeleton() {
+    val c = SkyTheme.colors
+    listOf(250.dp, 200.dp, 170.dp, 120.dp).forEach { height ->
+        Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(24.dp)).background(c.surface2))
+    }
+    Spacer(Modifier.height(4.dp))
+}
+
+// ---------- formatting ----------
+
+private fun formatDays(value: Float): String = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ENGLISH, "%.1f", value)
+
+private fun formatClock(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0)
+    return String.format(Locale.ENGLISH, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+}
+
+private fun formatMinutesSeconds(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0)
+    return if (s >= 3600) formatClock(s) else String.format(Locale.ENGLISH, "%02d:%02d", s / 60, s % 60)
+}
+
+/** "8h 17m" */
+private fun formatHoursMinutes(seconds: Long): String {
+    val m = seconds.coerceAtLeast(0) / 60
+    return "${m / 60}h ${m % 60}m"
+}
+
+/** "3h 12m", "45m" */
+private fun formatShortDuration(seconds: Long): String {
+    val m = seconds.coerceAtLeast(0) / 60
+    return if (m >= 60) "${m / 60}h ${String.format(Locale.ENGLISH, "%02d", m % 60)}m" else "${m}m"
+}
+
+private fun parseInstant(timeStr: String?): Instant {
+    if (timeStr.isNullOrBlank()) return Instant.now()
+    val trimmed = timeStr.trim()
+    ReminderRules.parseInstant(trimmed)?.let { return it }
+    return runCatching {
+        val time = when {
+            trimmed.contains("AM", true) || trimmed.contains("PM", true) -> LocalTime.parse(trimmed.uppercase(), DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+            trimmed.count { it == ':' } == 2 -> LocalTime.parse(trimmed, DateTimeFormatter.ofPattern("HH:mm:ss"))
+            else -> LocalTime.parse(trimmed, DateTimeFormatter.ofPattern("HH:mm"))
+        }
+        LocalDate.now(OFFICE_ZONE).atTime(time).atZone(OFFICE_ZONE).toInstant()
+    }.getOrDefault(Instant.now())
+}
+
+/** "9:52 AM" in the phone's time zone; "—" when missing */
+private fun displayTime(timeStr: String?): String {
+    if (timeStr.isNullOrBlank()) return "—"
+    return runCatching { parseInstant(timeStr).atZone(ZoneId.systemDefault()).format(TIME_12) }.getOrDefault(timeStr)
 }

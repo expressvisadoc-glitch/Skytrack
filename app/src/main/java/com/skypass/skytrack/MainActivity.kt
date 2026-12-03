@@ -83,6 +83,7 @@ class MainActivity : FragmentActivity() {
 
     private val loginViewModel: LoginViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
+    private val homeOverviewViewModel: com.skypass.skytrack.ui.home.HomeOverviewViewModel by viewModels()
     private val salaryViewModel: SalaryViewModel by viewModels()
     private val payslipsViewModel: PayslipsViewModel by viewModels()
     private val leaveViewModel: LeaveViewModel by viewModels()
@@ -382,6 +383,7 @@ class MainActivity : FragmentActivity() {
                                     session = session!!,
                                     viewModel = homeViewModel,
                                     salaryViewModel = salaryViewModel,
+                                    overviewViewModel = homeOverviewViewModel,
                                     onLogout = {
                                         signOut(session)
                                     },
