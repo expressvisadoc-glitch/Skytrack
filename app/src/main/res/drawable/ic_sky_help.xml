@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "help" from the Figma design (icon/help). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="1.7710"
+        android:translateY="1.7710"
+        android:scaleX="0.99998"
+        android:scaleY="0.99998">
+        <path
+            android:pathData="M15.7292 8.22917C15.7292 12.3713 12.3713 15.7292 8.22917 15.7292C4.08703 15.7292 0.729167 12.3713 0.729167 8.22917C0.729167 4.08703 4.08703 0.729167 8.22917 0.729167C12.3713 0.729167 15.7292 4.08703 15.7292 8.22917Z"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M5.8125 5.72917C6.0198 5.18886 6.40812 4.73721 6.91123 4.45124C7.41434 4.16527 8.00108 4.0627 8.57137 4.16103C9.14167 4.25936 9.66018 4.55249 10.0385 4.99042C10.4168 5.42836 10.6314 5.98397 10.6458 6.5625C10.6458 8.22917 8.14583 9.0625 8.14583 9.0625M8.22917 12.3958H8.2375"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "briefcase" from the Figma design (icon/briefcase). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="0.9376"
+        android:translateY="1.7710"
+        android:scaleX="0.99999"
+        android:scaleY="0.99998">
+        <path
+            android:pathData="M2.39583 4.0625H15.7292C16.6496 4.0625 17.3958 4.80869 17.3958 5.72917V14.0625C17.3958 14.983 16.6496 15.7292 15.7292 15.7292H2.39583C1.47536 15.7292 0.729167 14.983 0.729167 14.0625V5.72917C0.729167 4.80869 1.47536 4.0625 2.39583 4.0625Z"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M12.3958 4.0625V2.39583C12.3958 1.95381 12.2202 1.52988 11.9077 1.21732C11.5951 0.904761 11.1712 0.729167 10.7292 0.729167H7.39583C6.95381 0.729167 6.52988 0.904761 6.21732 1.21732C5.90476 1.52988 5.72917 1.95381 5.72917 2.39583V4.0625"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

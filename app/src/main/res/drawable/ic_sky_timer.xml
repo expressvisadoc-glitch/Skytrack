@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "timer" from the Figma design (icon/timer). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="2.6047"
+        android:translateY="0.9359"
+        android:scaleX="1.33322"
+        android:scaleY="1.33356">
+        <path
+            android:pathData="M10.5469 8.04688C10.5469 10.8083 8.3083 13.0469 5.54688 13.0469C2.78545 13.0469 0.546875 10.8083 0.546875 8.04688C0.546875 5.28545 2.78545 3.04688 5.54688 3.04688C8.3083 3.04688 10.5469 5.28545 10.5469 8.04688Z"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.09375"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M5.54688 5.54688V8.04688M4.29688 0.546875H6.79688"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.09375"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

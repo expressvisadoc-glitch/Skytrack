@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "wifioff" from the Figma design (icon/wifioff). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="0.9359"
+        android:translateY="0.9376"
+        android:scaleX="1.00017"
+        android:scaleY="0.99999">
+        <path
+            android:pathData="M0.729176 0.729167L17.3958 17.3958M6.14584 12.8125C6.92471 12.0491 7.97187 11.6214 9.06251 11.6214C10.1531 11.6214 11.2003 12.0491 11.9792 12.8125M3.22918 9.89583C4.40577 8.69953 5.91609 7.88627 7.56251 7.5625M14.8958 9.89583C14.3948 9.41109 13.8348 8.99114 13.2292 8.64583M0.729176 6.39583C1.76809 5.48516 2.95079 4.75301 4.22918 4.22917M17.3958 6.39583C16.126 5.2524 14.6353 4.38145 13.0156 3.83679C11.396 3.29213 9.68188 3.08534 7.97918 3.22917M9.06251 15.7292H9.07084"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

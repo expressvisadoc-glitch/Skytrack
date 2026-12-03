@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "eyeoff" from the Figma design (icon/eyeoff). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="0.9376"
+        android:translateY="1.7710"
+        android:scaleX="1.00008"
+        android:scaleY="0.99998">
+        <path
+            android:pathData="M1.5625 0.729167L16.5625 15.7292M7.89583 2.47917C8.28253 2.42635 8.67222 2.39852 9.0625 2.39583C14.4792 2.39583 17.3958 8.22917 17.3958 8.22917C16.688 9.52329 15.789 10.7032 14.7292 11.7292M4.5625 3.72917C2.22917 5.22917 0.729167 8.22917 0.729167 8.22917C0.729167 8.22917 3.64583 14.0625 9.0625 14.0625C10.4792 14.0625 11.7292 13.7292 12.8125 13.1458M7.3125 6.47917C6.95143 6.9606 6.77613 7.55612 6.81879 8.15639C6.86145 8.75666 7.1192 9.32141 7.54473 9.74693C7.97026 10.1725 8.535 10.4302 9.13528 10.4729C9.73555 10.5155 10.3311 10.3402 10.8125 9.97917"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

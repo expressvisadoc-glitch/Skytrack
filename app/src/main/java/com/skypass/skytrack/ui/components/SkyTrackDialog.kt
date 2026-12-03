@@ -1,26 +1,25 @@
 package com.skypass.skytrack.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
 
 enum class SkyTrackDialogType {
     INFO,
@@ -30,7 +29,8 @@ enum class SkyTrackDialogType {
 }
 
 /**
- * Enterprise SkyTrack Common Popup / Dialog adhering to the app's White and Red theme.
+ * The app's dialog, styled as the Figma overlays (e.g. "Sign out of SkyTrack?"): rounded card, bold title, grey text,
+ * a full-width red action and an outlined secondary action. Errors, warnings and successes show a small status icon.
  */
 @Composable
 fun SkyTrackDialog(
@@ -44,127 +44,35 @@ fun SkyTrackDialog(
     onDismiss: (() -> Unit)? = null,
     onDismissRequest: () -> Unit = { onDismiss?.invoke() ?: onConfirm() }
 ) {
-    val brandRed = Color(0xFFC62828)
-    val redBadgeBg = Color(0xFFFEF2F2)
-    val slate900 = Color(0xFF0F172A)
-    val slate600 = Color(0xFF475569)
-    val slate500 = Color(0xFF64748B)
-    val borderColor = Color(0xFFE2E8F0)
-
-    val resolvedIcon = icon ?: when (type) {
-        SkyTrackDialogType.ERROR -> Icons.Rounded.ErrorOutline
-        SkyTrackDialogType.WARNING -> Icons.Rounded.WarningAmber
-        SkyTrackDialogType.SUCCESS -> Icons.Rounded.CheckCircle
-        SkyTrackDialogType.INFO -> Icons.Rounded.Info
+    val c = SkyTheme.colors
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+            SkyDialogCard {
+                val status = when (type) {
+                    SkyTrackDialogType.ERROR -> SkyIcons.alert to (c.redSoft to c.red)
+                    SkyTrackDialogType.WARNING -> SkyIcons.alert to (c.warningSoft to c.warning)
+                    SkyTrackDialogType.SUCCESS -> SkyIcons.check to (c.successSoft to c.success)
+                    SkyTrackDialogType.INFO -> null
+                }
+                if (icon != null) {
+                    val (bg, fg) = status?.second ?: (c.surface2 to c.text)
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+                    }
+                } else if (status != null) {
+                    IconCircle(status.first, status.second.first, status.second.second, size = 44.dp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, style = SkyType.greetingName.copy(fontSize = SkyType.stat.fontSize), color = c.text)
+                    Text(message, style = SkyType.body, color = c.text2)
+                }
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SkyPrimaryButton(confirmText, onClick = onConfirm)
+                    if (dismissText != null) {
+                        SkyOutlineButton(dismissText, onClick = { onDismiss?.invoke() ?: onDismissRequest() }, modifier = Modifier.fillMaxWidth(), height = 52.dp)
+                    }
+                }
+            }
+        }
     }
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        icon = {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(redBadgeBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = resolvedIcon,
-                    contentDescription = null,
-                    tint = brandRed,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        },
-        title = {
-            Text(
-                text = title,
-                fontWeight = FontWeight.Bold,
-                color = slate900,
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        text = {
-            Text(
-                text = message,
-                color = slate600,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            if (dismissText != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { onDismiss?.invoke() ?: onDismissRequest() },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = slate500
-                        ),
-                        border = BorderStroke(1.dp, borderColor),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = dismissText,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                    }
-
-                    Button(
-                        onClick = onConfirm,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = brandRed,
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = confirmText,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-            } else {
-                Button(
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = brandRed,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                ) {
-                    Text(
-                        text = confirmText,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        },
-        shape = RoundedCornerShape(22.dp),
-        containerColor = Color.White
-    )
 }

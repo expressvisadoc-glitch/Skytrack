@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "umbrella" from the Figma design (icon/umbrella). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="0.9376"
+        android:translateY="0.9361"
+        android:scaleX="0.99999"
+        android:scaleY="1.00013">
+        <path
+            android:pathData="M9.0625 0.729167C11.2726 0.729167 13.3923 1.60714 14.9551 3.16994C16.5179 4.73275 17.3958 6.85236 17.3958 9.0625H9.0625M9.0625 0.729167C6.85236 0.729167 4.73275 1.60714 3.16994 3.16994C1.60714 4.73275 0.729167 6.85236 0.729167 9.0625H9.0625M9.0625 0.729167V1.5625M9.0625 9.0625V14.8958C9.0625 15.3379 9.23809 15.7618 9.55066 16.0743C9.86322 16.3869 10.2871 16.5625 10.7292 16.5625C11.1712 16.5625 11.5951 16.3869 11.9077 16.0743C12.2202 15.7618 12.3958 15.3379 12.3958 14.8958"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

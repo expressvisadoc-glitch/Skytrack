@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SkyTrack icon "users" from the Figma design (icon/users). Tint it with Icon(tint = ...). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:translateX="0.9376"
+        android:translateY="2.6045"
+        android:scaleX="0.99999"
+        android:scaleY="1.00001">
+        <path
+            android:pathData="M9.89583 4.0625C9.89583 5.90345 8.40345 7.39583 6.5625 7.39583C4.72155 7.39583 3.22917 5.90345 3.22917 4.0625C3.22917 2.22155 4.72155 0.729167 6.5625 0.729167C8.40345 0.729167 9.89583 2.22155 9.89583 4.0625Z"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M0.729167 14.8958C0.729167 13.3487 1.34375 11.865 2.43771 10.771C3.53167 9.67708 5.0154 9.0625 6.5625 9.0625C8.1096 9.0625 9.59333 9.67708 10.6873 10.771C11.7813 11.865 12.3958 13.3487 12.3958 14.8958M12.3958 0.729167C13.2799 0.729167 14.1277 1.08036 14.7529 1.70548C15.378 2.3306 15.7292 3.17845 15.7292 4.0625C15.7292 4.94656 15.378 5.7944 14.7529 6.41952C14.1277 7.04464 13.2799 7.39583 12.3958 7.39583M17.3958 14.8958C17.392 13.7954 17.0769 12.7186 16.4871 11.7896C15.8973 10.8606 15.0567 10.1174 14.0625 9.64583"
+            android:strokeColor="#FF151515"
+            android:strokeWidth="1.45833"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>
