@@ -31,7 +31,6 @@ class PayslipRepositoryTest {
         override suspend fun startBreak(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun resumeWork(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun attendanceToday(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
-        override suspend fun geofenceConfig(endpoint: String, authorization: String, request: AttendanceRequest): GeofenceConfigResponse = TODO()
         override suspend fun submitLeave(endpoint: String, authorization: String, request: LeaveSubmitRequest): LeaveResponse = TODO()
         override suspend fun leaveHistory(endpoint: String, authorization: String, request: LeaveHistoryRequest): LeaveResponse = TODO()
         override suspend fun leaveBalance(endpoint: String, authorization: String, request: LeaveBalanceRequest): LeaveBalanceResponse = TODO()

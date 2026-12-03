@@ -84,13 +84,6 @@ interface SkyTrackApi {
     ): SalarySummaryResponse
 
     @POST
-    suspend fun geofenceConfig(
-        @Url endpoint: String,
-        @Header("Authorization") authorization: String,
-        @Body request: AttendanceRequest
-    ): GeofenceConfigResponse
-
-    @POST
     suspend fun attendanceToday(
         @Url endpoint: String,
         @Header("Authorization") authorization: String,

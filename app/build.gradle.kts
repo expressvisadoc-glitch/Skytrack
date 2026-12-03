@@ -18,7 +18,7 @@ android {
         applicationId = "com.skypass.skytrack"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.1.0"
 
         // Replace this with your Apps Script /exec Web App URL.
@@ -125,11 +125,9 @@ dependencies {
     // Offline-first (Room)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.work.runtime.ktx)
     ksp(libs.room.compiler)
 
-    // Foreground location for office geofence checks
-    implementation(libs.play.services.location)
-    implementation(libs.osmdroid.android)
     implementation(libs.androidx.biometric)
 
     // Push notifications
