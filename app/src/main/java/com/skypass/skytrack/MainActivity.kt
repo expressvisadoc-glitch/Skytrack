@@ -266,7 +266,10 @@ class MainActivity : FragmentActivity() {
                                         BiometricAuth.availability(context) == BiometricAuth.Availability.AVAILABLE
                                     },
                                     onBiometricLogin = startBiometricLogin,
-                                    consumeAutoBiometricPrompt = loginViewModel::consumeAutoBiometricPrompt
+                                    consumeAutoBiometricPrompt = loginViewModel::consumeAutoBiometricPrompt,
+                                    resetState = loginViewModel.resetState.collectAsState().value,
+                                    onRequestPasswordReset = loginViewModel::requestPasswordReset,
+                                    onClearResetState = loginViewModel::clearResetState
                                 )
                             }
 

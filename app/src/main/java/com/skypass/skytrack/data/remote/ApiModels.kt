@@ -395,6 +395,11 @@ data class ChangeOwnPasswordRequest(
     @SerializedName("newPassword") val newPassword: String
 )
 
+data class PasswordResetRequest(
+    @SerializedName("action") val action: String = "password_reset_request",
+    @SerializedName("employeeId") val employeeId: String
+)
+
 data class BasicResponse(
     @SerializedName("success") val success: Boolean,
     @SerializedName("message") val message: String? = null,

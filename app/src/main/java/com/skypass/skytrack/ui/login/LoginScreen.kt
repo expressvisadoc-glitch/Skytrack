@@ -1,11 +1,8 @@
 package com.skypass.skytrack.ui.login
 
-import com.skypass.skytrack.ui.components.Glass.glass
-import com.skypass.skytrack.ui.components.Glass.tintedGlass
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,79 +12,57 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Badge
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import com.skypass.skytrack.ui.components.SkyTrackDialog
-import com.skypass.skytrack.ui.components.SkyTrackDialogType
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.skypass.skytrack.BuildConfig
 import com.skypass.skytrack.R
 import com.skypass.skytrack.data.local.RememberedAccount
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyCheckbox
+import com.skypass.skytrack.ui.components.SkyErrorBanner
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyPrimaryButton
+import com.skypass.skytrack.ui.components.SkyTextField
+import com.skypass.skytrack.ui.components.SkyTopBar
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
 
-val BrandRed = Color(0xFFC62828)
-val BrandRedDark = Color(0xFFB71C1C)
-val PageBgColor = Color(0xFFFAF9FD)
-
-val Slate900 = Color(0xFF0F172A)
-val Slate800 = Color(0xFF1E293B)
-val Slate700 = Color(0xFF334155)
-val Slate600 = Color(0xFF475569)
-val Slate500 = Color(0xFF64748B)
-val Slate400 = Color(0xFF94A3B8)
-val BorderColor = Color(0xFFE2E8F0)
-
+/**
+ * Sign in (Figma: Sign in · Sign in / Error · Forgot password · Forgot password / Sent).
+ * Remember me keeps only the employee ID; the password is never saved here (fingerprint sign-in keeps it encrypted).
+ */
 @Composable
 fun LoginScreen(
     state: LoginState,
@@ -98,7 +73,10 @@ fun LoginScreen(
     // Employee ID that fingerprint sign-in is set up for on this phone (null when off or not available)
     biometricEmployeeId: String? = null,
     onBiometricLogin: () -> Unit = {},
-    consumeAutoBiometricPrompt: () -> Boolean = { false }
+    consumeAutoBiometricPrompt: () -> Boolean = { false },
+    resetState: ResetRequestState = ResetRequestState.Idle,
+    onRequestPasswordReset: (String) -> Unit = {},
+    onClearResetState: () -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -106,18 +84,15 @@ fun LoginScreen(
     var employeeId by rememberSaveable(rememberedAccount?.employeeId) {
         mutableStateOf(if (rememberedAccount?.rememberMe == true) rememberedAccount.employeeId else "")
     }
-    // Password must always be entered manually by the user; never pre-filled or saved
-    var password by rememberSaveable {
-        mutableStateOf("")
-    }
+    var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    var rememberMe by rememberSaveable(rememberedAccount?.rememberMe) {
-        mutableStateOf(rememberedAccount?.rememberMe == true)
-    }
-    var showForgotPasswordDialog by rememberSaveable { mutableStateOf(false) }
+    var rememberMe by rememberSaveable(rememberedAccount?.rememberMe) { mutableStateOf(rememberedAccount?.rememberMe == true) }
+    var showForgot by rememberSaveable { mutableStateOf(false) }
     var hasLoadedRemembered by rememberSaveable { mutableStateOf(false) }
+    var missingFields by rememberSaveable { mutableStateOf(false) }
 
     val loading = state is LoginState.Loading
+    val errorMessage = (state as? LoginState.Error)?.message
 
     LaunchedEffect(rememberedAccount) {
         val account = rememberedAccount ?: return@LaunchedEffect
@@ -126,446 +101,203 @@ fun LoginScreen(
                 employeeId = account.employeeId
                 password = ""
                 rememberMe = true
-                hasLoadedRemembered = true
-            } else if (!account.rememberMe) {
-                hasLoadedRemembered = true
             }
+            hasLoadedRemembered = true
         }
     }
 
     // Opens the fingerprint prompt by itself once when the app starts here
     LaunchedEffect(biometricEmployeeId) {
-        if (biometricEmployeeId != null && consumeAutoBiometricPrompt()) {
-            onBiometricLogin()
-        }
+        if (biometricEmployeeId != null && consumeAutoBiometricPrompt()) onBiometricLogin()
     }
 
     LaunchedEffect(state) {
-        if (state is LoginState.Success) {
-            onSuccess()
+        if (state is LoginState.Success) onSuccess()
+    }
+
+    if (showForgot) {
+        BackHandler { showForgot = false; onClearResetState() }
+        ForgotPasswordScreen(
+            initialEmployeeId = employeeId,
+            state = resetState,
+            onSend = onRequestPasswordReset,
+            onBack = { showForgot = false; onClearResetState() }
+        )
+        return
+    }
+
+    val submit = {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        if (employeeId.isBlank() || password.isBlank()) {
+            missingFields = true
+        } else {
+            missingFields = false
+            onLogin(employeeId.trim(), password, rememberMe)
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(com.skypass.skytrack.ui.components.Glass.PageColor)
-    ) {
-        com.skypass.skytrack.ui.components.GlassBackdrop(Modifier.matchParentSize())
+    val c = SkyTheme.colors
+    Box(Modifier.fillMaxSize().background(Color(0xFF131313))) {
+        // Hero photo (Figma "Neon HR Biometric Dashboard"), 285 dp tall, under the rounded sheet
+        Image(
+            painter = painterResource(R.drawable.login_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(285.dp)
+        )
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .imePadding()
         ) {
-            // Top Section: Header & Card
+            Spacer(Modifier.height(250.dp))
             Column(
-                modifier = Modifier
+                Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 380.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(c.surface)
+                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Brand Header
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 44.dp, bottom = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.skytrack_logo),
-                        contentDescription = "SkyTrack Logo",
-                        modifier = Modifier.size(96.dp),
-                        contentScale = ContentScale.Fit
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Welcome back", style = SkyType.screenTitle.copy(letterSpacing = SkyType.amount.letterSpacing), color = c.text)
+                    Text("Sign in to record your attendance, breaks and leave.", style = SkyType.body, color = c.text2)
+                }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                if (errorMessage != null) {
+                    SkyErrorBanner(errorMessage)
+                } else if (missingFields) {
+                    SkyErrorBanner("Enter your employee ID and password.")
+                }
 
+                SkyTextField(
+                    value = employeeId,
+                    onValueChange = { employeeId = it; if (errorMessage != null) onClearError(); missingFields = false },
+                    label = "Employee ID",
+                    icon = SkyIcons.user,
+                    placeholder = "e.g. SKY001",
+                    helper = "Your employee ID, not your email.",
+                    error = if (errorMessage != null || (missingFields && employeeId.isBlank())) "Your employee ID, not your email." else null,
+                    enabled = !loading,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next)
+                )
+                SkyTextField(
+                    value = password,
+                    onValueChange = { password = it; if (errorMessage != null) onClearError(); missingFields = false },
+                    label = "Password",
+                    icon = SkyIcons.lock,
+                    isPassword = true,
+                    passwordVisible = passwordVisible,
+                    onTogglePasswordVisible = { passwordVisible = !passwordVisible },
+                    error = if (errorMessage != null || (missingFields && password.isBlank())) "" else null,
+                    enabled = !loading,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() })
+                )
+
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SkyCheckbox(rememberMe, { rememberMe = it }, "Remember me", enabled = !loading, modifier = Modifier.weight(1f))
                     Text(
-                        text = "Welcome back",
-                        color = Slate900,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Sign in to record your attendance, breaks and leave",
-                        color = Slate500,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Normal,
-                        textAlign = TextAlign.Center
+                        "Forgot password?",
+                        style = SkyType.button14,
+                        color = c.red,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { showForgot = true; onClearResetState() }
+                            .padding(4.dp)
                     )
                 }
 
-                // Login Form Card
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(
-                            // Soft: a deep shadow would show through the see-through glass
-                            elevation = 8.dp,
-                            shape = RoundedCornerShape(24.dp),
-                            ambientColor = Color(0xFF1F2687).copy(alpha = 0.05f),
-                            spotColor = Color(0xFF1F2687).copy(alpha = 0.10f)
-                        )
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(com.skypass.skytrack.ui.components.Glass.Fill)
-                        .border(1.dp, com.skypass.skytrack.ui.components.Glass.Edge, RoundedCornerShape(24.dp))
-                        .padding(24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // Employee ID Input
-                        EnterpriseInputField(
-                            label = "EMPLOYEE ID",
-                            value = employeeId,
-                            onValueChange = {
-                                employeeId = it.uppercase()
-                                onClearError()
-                            },
-                            placeholder = "Enter Employee ID",
-                            leadingIcon = Icons.Rounded.Badge,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                keyboardType = KeyboardType.Text,
-                                imeAction = ImeAction.Next
-                            ),
-                            enabled = !loading
-                        )
+                SkyPrimaryButton("Sign in", onClick = submit, loading = loading, height = 56.dp)
 
-                        // Password Input
-                        EnterpriseInputField(
-                            label = "PASSWORD",
-                            value = password,
-                            onValueChange = {
-                                password = it
-                                onClearError()
-                            },
-                            placeholder = "Enter password",
-                            leadingIcon = Icons.Rounded.Lock,
-                            isPassword = true,
-                            passwordVisible = passwordVisible,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { passwordVisible = !passwordVisible },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                        contentDescription = if (passwordVisible) "Hide password" else "Show password",
-                                        tint = Slate400,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.None,
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    keyboardController?.hide()
-                                    focusManager.clearFocus()
-                                    if (!loading && employeeId.isNotBlank() && password.isNotBlank()) {
-                                        onLogin(employeeId, password, rememberMe)
-                                    }
-                                }
-                            ),
-                            enabled = !loading
-                        )
-
-                        // Remember Me & Forgot Password Row
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { rememberMe = !rememberMe }
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Checkbox(
-                                    checked = rememberMe,
-                                    onCheckedChange = { rememberMe = it },
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = BrandRed,
-                                        uncheckedColor = Color(0xFFCBD5E1),
-                                        checkmarkColor = Color.White
-                                    ),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Remember me",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Slate600
-                                )
-                            }
-
-                            Text(
-                                text = "Forgot Password?",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = BrandRed,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable { showForgotPasswordDialog = true }
-                                    .padding(vertical = 4.dp, horizontal = 4.dp)
-                            )
-                        }
-
-                        // Submit Button
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp)
-                                .height(52.dp)
-                                .tintedGlass(RoundedCornerShape(16.dp), if (loading) BrandRed.copy(alpha = 0.6f) else BrandRed, elevation = 8.dp)
-                                .background(
-                                    brush = Brush.horizontalGradient(
-                                        colors = if (loading) listOf(
-                                            BrandRed.copy(alpha = 0.6f),
-                                            BrandRedDark.copy(alpha = 0.6f)
-                                        ) else listOf(
-                                            BrandRed,
-                                            BrandRedDark
-                                        )
-                                    )
-                                )
-                                .clickable(enabled = !loading) {
-                                    onLogin(employeeId, password, rememberMe)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = "Sign In",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                        }
-
-                        if (biometricEmployeeId != null) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .glass(
-                                        RoundedCornerShape(16.dp),
-                                        elevation = 5.dp,
-                                        border = BorderStroke(1.dp, BrandRed.copy(alpha = 0.35f))
-                                    )
-                                    .clickable(enabled = !loading) {
-                                        keyboardController?.hide()
-                                        focusManager.clearFocus()
-                                        onBiometricLogin()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Fingerprint,
-                                        contentDescription = null,
-                                        tint = BrandRed,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Sign in with fingerprint",
-                                        color = BrandRed,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Set up for $biometricEmployeeId",
-                                color = Slate400,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 0.dp)
-                            )
-                        }
+                if (biometricEmployeeId != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.weight(1f).height(1.dp).background(c.border))
+                        Text("or", style = SkyType.subtitle, color = c.text2)
+                        Box(Modifier.weight(1f).height(1.dp).background(c.border))
                     }
+                    SkyOutlineButton(
+                        "Sign in with fingerprint",
+                        onClick = { keyboardController?.hide(); focusManager.clearFocus(); onBiometricLogin() },
+                        icon = SkyIcons.finger,
+                        enabled = !loading,
+                        height = 56.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Set up for $biometricEmployeeId", style = SkyType.caption, color = c.text3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
-            }
 
-            // Enterprise Footer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 28.dp, bottom = 24.dp),
-                contentAlignment = Alignment.Center
-            ) {
                 Text(
-                    text = "VERSION ${com.skypass.skytrack.BuildConfig.VERSION_NAME}",
-                    color = Slate400,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
+                    "Version ${BuildConfig.VERSION_NAME}",
+                    style = SkyType.caption,
+                    color = c.text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 )
             }
-        }
-
-        // SkyTrack Global Loading Dialog
-        com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay(visible = loading)
-
-        // Error Dialog
-        if (state is LoginState.Error) {
-            SkyTrackDialog(
-                title = "Authentication Error",
-                message = state.message,
-                type = SkyTrackDialogType.ERROR,
-                confirmText = "OK",
-                onConfirm = onClearError,
-                onDismissRequest = onClearError
-            )
-        }
-
-        // Forgot Password Dialog
-        if (showForgotPasswordDialog) {
-            SkyTrackDialog(
-                title = "Reset Password",
-                message = "For security reasons, please contact your SkyTrack administrator or HR department to reset your credentials.",
-                icon = Icons.Rounded.Lock,
-                type = SkyTrackDialogType.INFO,
-                confirmText = "Understood",
-                onConfirm = { showForgotPasswordDialog = false },
-                onDismissRequest = { showForgotPasswordDialog = false }
-            )
         }
     }
 }
 
+/** Figma: Forgot password · Forgot password / Sent */
 @Composable
-private fun EnterpriseInputField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    leadingIcon: ImageVector,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    isPassword: Boolean = false,
-    passwordVisible: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    enabled: Boolean = true
+private fun ForgotPasswordScreen(
+    initialEmployeeId: String,
+    state: ResetRequestState,
+    onSend: (String) -> Unit,
+    onBack: () -> Unit
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            color = Slate700,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .glass(
-                    RoundedCornerShape(16.dp),
-                    elevation = 0.dp,
-                    // A red edge while typing; otherwise the bright glass edge
-                    border = if (isFocused) BorderStroke(1.5.dp, BrandRed) else null,
-                    fill = com.skypass.skytrack.ui.components.Glass.InputFill
-                )
-                .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+    val c = SkyTheme.colors
+    var employeeId by rememberSaveable { mutableStateOf(initialEmployeeId) }
+    Box(Modifier.fillMaxSize().background(c.surface).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        if (state is ResetRequestState.Sent) {
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Leading Icon
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = if (isFocused) BrandRed else Slate400,
-                    modifier = Modifier.size(20.dp)
+                Spacer(Modifier.weight(1f))
+                IconCircle(SkyIcons.check, c.successSoft, c.success, size = 72.dp, iconSize = 30.dp)
+                Spacer(Modifier.height(20.dp))
+                Text("Request sent", style = SkyType.greetingName, color = c.text)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    if (state.delivered) "Request sent. Your administrator will give you a temporary password."
+                    else "Please contact your administrator or HR. They will give you a temporary password.",
+                    style = SkyType.body,
+                    color = c.text2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 300.dp)
                 )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                // Input Field + Placeholder
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (value.isEmpty() && !isFocused) {
-                        Text(
-                            text = placeholder,
-                            color = Slate400,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Normal
-                        )
-                    }
-
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { isFocused = it.isFocused },
-                        textStyle = TextStyle(
-                            color = Slate800,
-                            fontSize = if (isPassword && !passwordVisible) 18.sp else 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = if (isPassword && !passwordVisible) 3.sp else 0.sp
-                        ),
-                        singleLine = true,
-                        visualTransformation = if (isPassword && !passwordVisible) {
-                            PasswordVisualTransformation()
-                        } else {
-                            VisualTransformation.None
-                        },
-                        keyboardOptions = keyboardOptions,
-                        keyboardActions = keyboardActions,
-                        cursorBrush = SolidColor(BrandRed),
-                        enabled = enabled
-                    )
-                }
-
-                // Trailing Icon (e.g. Password toggle)
-                if (trailingIcon != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    trailingIcon()
-                }
+                Spacer(Modifier.weight(1.3f))
+                SkyOutlineButton("Back to sign in", onClick = onBack, height = 52.dp, modifier = Modifier.fillMaxWidth())
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SkyTopBar("Forgot password", onBack = onBack)
+                Text("Your administrator will set a temporary password for you.", style = SkyType.body, color = c.text2)
+                if (state is ResetRequestState.Error) SkyErrorBanner(state.message)
+                SkyTextField(
+                    value = employeeId,
+                    onValueChange = { employeeId = it },
+                    label = "Employee ID",
+                    icon = SkyIcons.user,
+                    placeholder = "e.g. SKY001",
+                    helper = "Your employee ID, not your email.",
+                    enabled = state !is ResetRequestState.Sending,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (employeeId.isNotBlank()) onSend(employeeId) })
+                )
+                Spacer(Modifier.weight(1f))
+                SkyPrimaryButton(
+                    "Send request",
+                    onClick = { onSend(employeeId) },
+                    enabled = employeeId.isNotBlank(),
+                    loading = state is ResetRequestState.Sending,
+                    height = 56.dp
+                )
             }
         }
     }

@@ -63,6 +63,26 @@ class AuthRepository @Inject constructor(
     }
 
     /** Checks the signed-in employee's password with the server (used before turning on biometric sign-in) */
+    /**
+     * Forgot password: tells the administrators that this employee needs a new password. The answer is the same
+     * whether or not the ID exists. Returns false when the server cannot take requests yet (older server).
+     */
+    suspend fun requestPasswordReset(employeeId: String): Result<Boolean> = runCatching {
+        try {
+            val response = api.passwordResetRequest(
+                BuildConfig.SKYTRACK_API_URL,
+                com.skypass.skytrack.data.remote.PasswordResetRequest(employeeId = employeeId.trim().uppercase())
+            )
+            if (response.success) true
+            else if (response.error == "unsupported_action") false
+            else throw IllegalStateException(response.message ?: "Could not send the request.")
+        } catch (e: HttpException) {
+            val body = runCatching { e.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+            if (e.code() == 400 && "unsupported_action" in body) false
+            else throw IllegalStateException(ApiErrorExtractor.getMessage(e, "Could not send the request. Please try again."))
+        }
+    }
+
     suspend fun verifyPassword(employeeId: String, password: String): Result<Session> = runCatching {
         authenticate(employeeId.trim(), password).also { sessionDataStore.saveSession(it) }
     }

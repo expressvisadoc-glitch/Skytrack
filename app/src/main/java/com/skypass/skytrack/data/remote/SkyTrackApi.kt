@@ -13,6 +13,13 @@ interface SkyTrackApi {
         @Body request: LoginRequest
     ): LoginResponse
 
+    /** Signed-out: asks the administrators for a new password (no session needed) */
+    @POST
+    suspend fun passwordResetRequest(
+        @Url endpoint: String,
+        @Body request: PasswordResetRequest
+    ): BasicResponse
+
     @POST
     suspend fun startWork(
         @Url endpoint: String,

@@ -18,6 +18,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** Forgot password request (Figma: Forgot password / Sent) */
+sealed interface ResetRequestState {
+    data object Idle : ResetRequestState
+    data object Sending : ResetRequestState
+    /** delivered = false: the server cannot take requests yet, so the employee should contact the admin */
+    data class Sent(val delivered: Boolean) : ResetRequestState
+    data class Error(val message: String) : ResetRequestState
+}
+
 sealed interface LoginState {
     data object Idle : LoginState
     data object Loading : LoginState
@@ -33,6 +42,23 @@ class LoginViewModel @Inject constructor(
 
     private val _state = MutableStateFlow<LoginState>(LoginState.Idle)
     val state: StateFlow<LoginState> = _state.asStateFlow()
+
+    private val _resetState = MutableStateFlow<ResetRequestState>(ResetRequestState.Idle)
+    val resetState: StateFlow<ResetRequestState> = _resetState.asStateFlow()
+
+    fun requestPasswordReset(employeeId: String) {
+        if (employeeId.isBlank() || _resetState.value == ResetRequestState.Sending) return
+        _resetState.value = ResetRequestState.Sending
+        viewModelScope.launch {
+            repository.requestPasswordReset(employeeId)
+                .onSuccess { delivered -> _resetState.value = ResetRequestState.Sent(delivered) }
+                .onFailure { e -> _resetState.value = ResetRequestState.Error(e.message ?: "Could not send the request. Please try again.") }
+        }
+    }
+
+    fun clearResetState() {
+        _resetState.value = ResetRequestState.Idle
+    }
 
     val rememberedAccount: StateFlow<RememberedAccount?> = repository.rememberedAccount
         .stateIn(
