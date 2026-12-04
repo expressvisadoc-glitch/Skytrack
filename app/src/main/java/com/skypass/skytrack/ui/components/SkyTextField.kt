@@ -100,7 +100,7 @@ fun SkyTextField(
             }
         }
         val below = error ?: helper
-        if (below != null) {
+        if (!below.isNullOrEmpty()) {
             Text(below, style = SkyType.caption, color = if (hasError) c.red else c.text2)
         }
     }
