@@ -202,7 +202,7 @@ fun LeaveScreen(
     leaveToCancel?.let { target ->
         SkyTrackDialog(
             title = "Cancel this leave request?",
-            message = "${typeLabel(target.type)} · ${rangeLabel(target)} · ${daysLabel(target.leaveDays)}",
+            message = "${typeLabel(target.type)} · ${rangeLabel(target)} · ${daysLabel(dayCount(target, state.holidays))}",
             confirmText = "Yes, cancel",
             dismissText = "Keep request",
             onConfirm = { viewModel.cancelLeave(session, target); leaveToCancel = null },
@@ -311,6 +311,7 @@ fun LeaveScreen(
                     else -> state.leaves.forEach { leave ->
                         RequestCard(
                             leave = leave,
+                            days = dayCount(leave, state.holidays),
                             managerName = managerName,
                             cancelling = state.isCancelling && state.cancellingLeaveId == (leave.requestId ?: leave.id),
                             onCancel = { leaveToCancel = leave }
@@ -468,7 +469,7 @@ private fun HolidayTile(label: String, holiday: PublicHoliday?, modifier: Modifi
 }
 
 @Composable
-private fun RequestCard(leave: LeaveDto, managerName: String?, cancelling: Boolean, onCancel: () -> Unit) {
+private fun RequestCard(leave: LeaveDto, days: Float, managerName: String?, cancelling: Boolean, onCancel: () -> Unit) {
     val c = SkyTheme.colors
     val status = leave.status?.trim()?.lowercase().orEmpty()
     val (label, tone) = when {
@@ -485,7 +486,7 @@ private fun RequestCard(leave: LeaveDto, managerName: String?, cancelling: Boole
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(rangeLabel(leave), style = SkyType.cardTitle.copy(letterSpacing = SkyType.body.letterSpacing), color = c.text)
-            Text("${daysLabel(leave.leaveDays)} · ${partLabel(leave)}", style = SkyType.subtitle, color = c.text2)
+            Text("${daysLabel(days)} · ${partLabel(leave)}", style = SkyType.subtitle, color = c.text2)
         }
         val details = buildList {
             if (status.contains("approved") && (leave.paidLeaveDays != null || leave.lopDays != null)) {
@@ -882,6 +883,14 @@ private fun dayWord(value: Float?): String = if (value != null && value == 1f) "
 private fun daysLabel(value: Float?): String {
     val v = value ?: 0f
     return "${formatDays(v)} ${if (v == 1f || v == 0.5f) "day" else "days"}"
+}
+
+/** The server fills in leaveDays when a request is decided; until then count the working days in its range */
+private fun dayCount(leave: LeaveDto, holidays: List<PublicHoliday>): Float {
+    leave.leaveDays?.takeIf { it > 0f }?.let { return it }
+    val from = leave.from?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return 0f
+    val to = leave.to?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: from
+    return workingDays(from, to, holidays, halfDay = partLabel(leave) != "Full day")
 }
 
 /** Working days in the range: Sundays and public holidays are not counted; a half day is 0.5 */

@@ -93,10 +93,20 @@ class NotificationRepositoryTest {
     }
 
     @Test
-    fun pushesRaiseTheBellCountUntilRefreshed() {
-        val repository = NotificationRepository(FakeApi())
-        repository.onPushReceived()
-        repository.onPushReceived()
+    fun pushReadsTheUnreadCountFromTheServer() = runBlocking {
+        // The inbox was already fetched with 2 unread; a late push for one of them must not make it 3
+        val api = FakeApi(list = { Gson().fromJson(listJson, NotificationsListResponse::class.java) })
+        val repository = NotificationRepository(api)
+        repository.list("token").getOrThrow()
+        repository.onPushReceived("token")
+        assertEquals(2, repository.unreadCount.value)
+    }
+
+    @Test
+    fun pushesRaiseTheBellCountWhenOffline() = runBlocking {
+        val repository = NotificationRepository(FakeApi(list = { throw java.io.IOException("offline") }))
+        repository.onPushReceived("token")
+        repository.onPushReceived("token")
         assertEquals(2, repository.unreadCount.value)
         repository.clearUnreadCount()
         assertEquals(0, repository.unreadCount.value)

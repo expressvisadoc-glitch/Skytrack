@@ -48,7 +48,7 @@ class SkyTrackMessagingService : FirebaseMessagingService() {
             if (!recipient.isNullOrBlank() && !recipient.equals(session.employeeId, ignoreCase = true)) {
                 return@runBlocking
             }
-            notificationRepository.onPushReceived()
+            scope.launch { notificationRepository.onPushReceived(session.token) }
             // The phone already reminds 15 minutes before the shift and when a break reaches 30 minutes
             // (data/reminders). The server's versions of those stay in the inbox but do not pop up twice.
             val shownOnPhoneAlready = data["type"] in LOCAL_REMINDER_TYPES

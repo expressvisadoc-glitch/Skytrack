@@ -35,7 +35,8 @@ class MonthlyStatisticsViewModel @Inject constructor(
     private val repository: MonthlyStatisticsRepository,
     private val authRepository: AuthRepository,
     private val leaveRepository: com.skypass.skytrack.data.repository.LeaveRepository,
-    private val sessionDataStore: com.skypass.skytrack.data.local.SessionDataStore
+    private val sessionDataStore: com.skypass.skytrack.data.local.SessionDataStore,
+    private val attendanceRepository: com.skypass.skytrack.data.repository.AttendanceRepository
 ) : ViewModel() {
 
     private val _uiState =
@@ -80,6 +81,13 @@ class MonthlyStatisticsViewModel @Inject constructor(
                     leaveRepository.history(token).getOrNull()
                         ?.filter { it.status.equals("approved", ignoreCase = true) }
                 }.orEmpty()
+            }
+            // The monthly list reports today as "working" even after a late check-in; today's record knows
+            val todayLateJob = async {
+                if (month != com.skypass.skytrack.util.AttendanceDates.today().take(7)) return@async false
+                sessionDataStore.session.first()?.token?.let { token ->
+                    attendanceRepository.getToday(token).getOrNull()?.status.equals("late", ignoreCase = true)
+                } ?: false
             }
             repository
                 .getMonthlyAttendance(month)
@@ -230,7 +238,11 @@ class MonthlyStatisticsViewModel @Inject constructor(
                     _uiState.value = MonthlyStatisticsUiState(
                         isLoading = false,
                         summary = resolvedSummary,
-                        attendance = filteredAttendance,
+                        attendance = if (todayLateJob.await()) filteredAttendance.map { item ->
+                            if (item.date.take(10) == todayStr && item.status.contains("working", ignoreCase = true)) {
+                                item.copy(status = "working_late")
+                            } else item
+                        } else filteredAttendance,
                         totalActiveHoursStr = totalActiveHoursStr,
                         actualHoursNeededStr = actualHoursNeededStr,
                         selectedMonthRaw = month,

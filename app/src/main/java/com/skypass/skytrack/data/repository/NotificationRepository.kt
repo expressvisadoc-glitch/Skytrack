@@ -56,9 +56,12 @@ class NotificationRepository @Inject constructor(
         _unreadCount.value = 0
     }
 
-    /** A push arrived while the app is running: show it on the bell until the inbox is refreshed */
-    fun onPushReceived() {
-        _unreadCount.update { it + 1 }
+    /**
+     * A push arrived: re-read the unread count from the server. Pushes can arrive after the inbox was
+     * already fetched (they'd be counted twice with a plain +1), so +1 is only the offline fallback.
+     */
+    suspend fun onPushReceived(token: String) {
+        if (list(token).isFailure) _unreadCount.update { it + 1 }
     }
 
     fun clearUnreadCount() {

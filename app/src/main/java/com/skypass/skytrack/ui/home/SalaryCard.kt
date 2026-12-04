@@ -132,7 +132,7 @@ fun SalaryCard(
                         color = c.text2
                     )
                     if ((salary.totalDeductions ?: 0.0) > 0.0) {
-                        Text("Deducted so far ${deduction(salary.totalDeductions)}", style = SkyType.subtitle, color = c.red)
+                        Text("Deductions ${deduction(salary.totalDeductions)}", style = SkyType.subtitle, color = c.red)
                     }
                 }
             }
@@ -226,7 +226,7 @@ private fun SalaryBreakdownSheet(salary: SalaryDto, onDismiss: () -> Unit) {
             }
         }
         Text(
-            "Provisional until payroll is locked. Remaining working days are counted as worked; today counts once it is over.",
+            "Provisional until payroll is locked. Approved unpaid leave and late check-ins are deducted straight away; a day with no check-in is deducted once that day is over.",
             style = SkyType.caption,
             color = c.text3
         )

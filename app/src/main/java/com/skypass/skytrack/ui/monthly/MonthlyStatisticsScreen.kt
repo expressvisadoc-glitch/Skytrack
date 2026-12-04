@@ -373,7 +373,7 @@ internal class MonthModel(
             val s = item.status.lowercase()
             val punched = !item.login.isNullOrBlank() || !item.rawCheckIn.isNullOrBlank()
             return when {
-                s.contains("working") -> DayKind.WORKING
+                s.contains("working") -> if (s.contains("late")) DayKind.LATE else DayKind.WORKING
                 punched && s.contains("late") -> DayKind.LATE
                 punched && s.contains("half") -> DayKind.HALF_DAY
                 punched -> DayKind.WORKED
@@ -421,7 +421,7 @@ private fun dotColor(kind: DayKind, c: SkyColors): Color? = when (kind) {
     DayKind.WORKING, DayKind.WORKED -> c.success
     DayKind.LATE -> c.warning
     DayKind.ABSENT -> absentColor(c)
-    DayKind.PAID_LEAVE -> c.red
+    DayKind.PAID_LEAVE -> paidLeaveColor(c)
     DayKind.UNPAID_LEAVE -> unpaidColor(c)
     DayKind.HALF_DAY -> c.text
     DayKind.HOLIDAY -> c.text2
@@ -431,7 +431,9 @@ private fun dotColor(kind: DayKind, c: SkyColors): Color? = when (kind) {
 }
 
 private fun absentColor(c: SkyColors) = if (c.isDark) Color(0xFFEF5350) else Color(0xFFC62828)
-private fun unpaidColor(c: SkyColors) = if (c.isDark) Color(0xFFB8323D) else Color(0xFFA71925)
+// Absent, paid leave and unpaid leave need clearly different hues: three reds can't be told apart on a 6 dp dot
+private fun unpaidColor(c: SkyColors) = if (c.isDark) Color(0xFFB39DDB) else Color(0xFF6A3FB5)
+private fun paidLeaveColor(c: SkyColors) = if (c.isDark) Color(0xFF64B5F6) else Color(0xFF1E6FD9)
 
 private fun badgeTone(kind: DayKind) = when (kind) {
     DayKind.WORKING, DayKind.WORKED -> BadgeTone.SUCCESS
@@ -649,7 +651,7 @@ private fun DayDetail(model: MonthModel, dateStr: String, today: LocalDate) {
         if (record != null && punchedIn != null) {
             val out = punchOut(record, today)
             DetailRow("Check-in", punchedIn)
-            DetailRow("Check-out", out ?: if (kind == DayKind.WORKING) "Still working" else "—")
+            DetailRow("Check-out", out ?: if (date == today) "Still working" else "—")
             DetailRow("Breaks", record.breakFormatted?.takeIf { it.isNotBlank() } ?: "0m")
             DetailRow("Worked", record.hours?.takeIf { it.isNotBlank() } ?: "0h 00m")
         } else {
@@ -826,7 +828,7 @@ private fun LogCard(info: DayInfo, leave: LeaveDay?, today: LocalDate) {
     val title = when {
         record != null && inTime != null -> {
             val out = punchOut(record, today)
-            "$inTime – ${out ?: if (info.kind == DayKind.WORKING) "now" else "—"}"
+            "$inTime – ${out ?: if (info.date == today) "now" else "—"}"
         }
         info.kind == DayKind.HALF_DAY && leave != null -> "Half-day leave"
         info.kind == DayKind.NOT_YET -> "Not checked in yet"

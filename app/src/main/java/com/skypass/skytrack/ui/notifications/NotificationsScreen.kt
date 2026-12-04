@@ -134,16 +134,19 @@ private fun timeLabel(createdAt: String?, group: Group, zone: ZoneId): String = 
 /** Icon and tint for a notification type, as in the design (salary red, leave green, late amber, others grey) */
 private data class Look(@DrawableRes val icon: Int, val background: Color, val tint: Color)
 
-private fun look(type: String?, c: SkyColors): Look {
+private fun look(type: String?, c: SkyColors, body: String? = null): Look {
     val t = type.orEmpty().lowercase()
     return when {
+        // Approved, but some days are loss of pay: amber, not the "all good" green
+        t == "leave_approved" && body.orEmpty().contains("unpaid", ignoreCase = true) -> Look(SkyIcons.calendar, c.warningSoft, c.warning)
+        t == "absent" -> Look(SkyIcons.alert, c.redSoft, c.red)
         t.startsWith("salary") -> Look(SkyIcons.wallet, c.redSoft, c.red)
         t.startsWith("payslip") -> Look(SkyIcons.file, c.surface2, c.text)
         t == "leave_rejected" -> Look(SkyIcons.calendar, c.warningSoft, c.warning)
         t.startsWith("leave") -> Look(SkyIcons.calendar, c.successSoft, c.success)
         t.startsWith("late") -> Look(SkyIcons.alert, c.warningSoft, c.warning)
         t.startsWith("holiday") -> Look(SkyIcons.calendar, c.surface2, c.text)
-        t.contains("reminder") || t.startsWith("attendance") || t.startsWith("check") -> Look(SkyIcons.clock, c.surface2, c.text)
+        t.contains("reminder") || t.startsWith("attendance") || t.startsWith("check") || t == "not_checked_in" -> Look(SkyIcons.clock, c.surface2, c.text)
         else -> Look(SkyIcons.bell, c.surface2, c.text)
     }
 }
@@ -152,7 +155,7 @@ private fun look(type: String?, c: SkyColors): Look {
 private fun NotificationCard(item: NotificationDto, time: String, onClick: () -> Unit) {
     val c = SkyTheme.colors
     val unread = item.readAt == null
-    val l = look(item.type, c)
+    val l = look(item.type, c, item.body)
     SkyCard(onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(l.background), contentAlignment = Alignment.Center) {
