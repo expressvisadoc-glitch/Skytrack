@@ -8,6 +8,7 @@ import com.skypass.skytrack.data.repository.AuthRepository
 import com.skypass.skytrack.data.repository.MonthlyApiException
 import com.skypass.skytrack.data.repository.MonthlyStatisticsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,10 @@ data class MonthlyStatisticsUiState(
     val error: String? = null,
     val totalActiveHoursStr: String = "0h 00m",
     val actualHoursNeededStr: String = "0h",
-    val selectedMonthRaw: String = java.time.LocalDate.now().toString().substring(0, 7)
+    val selectedMonthRaw: String = java.time.LocalDate.now().toString().substring(0, 7),
+    /** Approved leave requests (for the paid / unpaid split on the calendar); empty if they could not be loaded */
+    val leaves: List<com.skypass.skytrack.data.remote.LeaveDto> = emptyList(),
+    val loadedAt: java.time.LocalTime? = null
 )
 
 @HiltViewModel
@@ -71,6 +75,12 @@ class MonthlyStatisticsViewModel @Inject constructor(
             _uiState.value = MonthlyStatisticsUiState(isLoading = true, selectedMonthRaw = month)
             android.util.Log.d("MonthlyStats", "Fetching attendance for month: $month")
 
+            val leavesJob = async {
+                sessionDataStore.session.first()?.token?.let { token ->
+                    leaveRepository.history(token).getOrNull()
+                        ?.filter { it.status.equals("approved", ignoreCase = true) }
+                }.orEmpty()
+            }
             repository
                 .getMonthlyAttendance(month)
                 .onSuccess { response ->
@@ -223,7 +233,9 @@ class MonthlyStatisticsViewModel @Inject constructor(
                         attendance = filteredAttendance,
                         totalActiveHoursStr = totalActiveHoursStr,
                         actualHoursNeededStr = actualHoursNeededStr,
-                        selectedMonthRaw = month
+                        selectedMonthRaw = month,
+                        leaves = leavesJob.await(),
+                        loadedAt = java.time.LocalTime.now()
                     )
                 }
                 .onFailure { error ->

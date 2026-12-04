@@ -1,12 +1,6 @@
 package com.skypass.skytrack.ui.monthly
 
-import com.skypass.skytrack.ui.components.Glass.glass
-import com.skypass.skytrack.ui.components.Glass.tintedGlass
-import com.skypass.skytrack.ui.components.GlassSurface
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,100 +15,88 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.EventBusy
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.skypass.skytrack.data.local.Session
+import com.skypass.skytrack.data.remote.LeaveDto
 import com.skypass.skytrack.data.remote.MonthlyAttendanceDto
-import com.skypass.skytrack.data.remote.MonthlyAttendanceSummary
+import com.skypass.skytrack.ui.components.BadgeTone
+import com.skypass.skytrack.ui.components.HeroBadge
+import com.skypass.skytrack.ui.components.HeroCard
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyDivider
+import com.skypass.skytrack.ui.components.SkyErrorBanner
+import com.skypass.skytrack.ui.components.SkyIcon
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyInkButton
+import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyProgressBar
+import com.skypass.skytrack.ui.components.SkyScreenTitle
+import com.skypass.skytrack.ui.components.SkySegmented
+import com.skypass.skytrack.ui.components.SkyStatusBadge
 import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
+import com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay
 import com.skypass.skytrack.ui.components.SkyTrackNavTab
+import com.skypass.skytrack.ui.components.SoftPanel
+import com.skypass.skytrack.ui.components.StatRow
+import com.skypass.skytrack.ui.components.StatTile
+import com.skypass.skytrack.ui.theme.HeroColors
+import com.skypass.skytrack.ui.theme.HeroGlass
+import com.skypass.skytrack.ui.theme.SkyColors
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
+import com.skypass.skytrack.util.AttendanceDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Stitch Color Palette
-private val BrandRed = Color(0xFFEA384C)
-private val BrandRedLight = Color(0xFFFEF2F2)
-private val SurfaceBase = Color(0xFFF8FAFC)
-private val SurfaceCard = Color(0xFFFFFFFF)
-private val Slate50 = Color(0xFFF8FAFC)
-private val Slate100 = Color(0xFFF1F5F9)
-private val Slate200 = Color(0xFFE2E8F0)
-private val Slate300 = Color(0xFFCBD5E1)
-private val Slate400 = Color(0xFF94A3B8)
-private val Slate500 = Color(0xFF64748B)
-private val Slate600 = Color(0xFF475569)
-private val Slate700 = Color(0xFF334155)
-private val Slate800 = Color(0xFF1E293B)
-private val Slate900 = Color(0xFF0F172A)
-private val Emerald50 = Color(0xFFECFDF5)
-private val Emerald500 = Color(0xFF10B981)
-private val Emerald600 = Color(0xFF059669)
-private val Emerald700 = Color(0xFF047857)
-private val Rose50 = Color(0xFFFFF1F2)
-private val Rose100 = Color(0xFFFFE4E6)
-private val Rose700 = Color(0xFFBE123C)
-private val Purple50 = Color(0xFFFAF5FF)
-private val Purple600 = Color(0xFF9333EA)
-private val Purple700 = Color(0xFF7E22CE)
-private val Amber50 = Color(0xFFFFFBEB)
-private val Amber600 = Color(0xFFD97706)
-private val Amber700 = Color(0xFFB45309)
-private val Blue50 = Color(0xFFEFF6FF)
-private val Blue600 = Color(0xFF2563EB)
+private val MONTH_TITLE = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val DAY_TITLE = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+private val TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonthlyStatisticsScreen(
     viewModel: MonthlyStatisticsViewModel,
@@ -124,1216 +106,793 @@ fun MonthlyStatisticsScreen(
     onOpenProfile: () -> Unit = {},
     payslipsViewModel: PayslipsViewModel? = null
 ) {
+    val c = SkyTheme.colors
     val state by viewModel.uiState.collectAsState()
     val payslipsState = payslipsViewModel?.state?.collectAsState()?.value
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var view by rememberSaveable { mutableIntStateOf(0) } // 0 Calendar, 1 Daily log
+    var logFilter by rememberSaveable { mutableIntStateOf(0) }
+    var selectedDate by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPayslips by rememberSaveable { mutableStateOf(false) }
+    var pulling by remember { mutableStateOf(false) }
+
+    var pdfFileToShow by remember { mutableStateOf<File?>(null) }
+    var pdfBusy by remember { mutableStateOf<PdfAction?>(null) }
     var payslipFile by remember { mutableStateOf<File?>(null) }
     var payslipTitle by remember { mutableStateOf("") }
 
     LaunchedEffect(session?.token) {
         if (session != null) payslipsViewModel?.load(session)
     }
-    var selectedFilterIndex by remember { mutableIntStateOf(0) } // 0: All, 1: Present, 2: Leaves
+    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulling = false }
 
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    var pdfFileToShow by remember { mutableStateOf<File?>(null) }
-    var isExportingPdf by remember { mutableStateOf(false) }
+    val month = remember(state.selectedMonthRaw) {
+        runCatching { YearMonth.parse(state.selectedMonthRaw.take(7)) }.getOrDefault(YearMonth.now())
+    }
+    val monthTitle = month.format(MONTH_TITLE)
+    val today = remember { LocalDate.parse(AttendanceDates.today()) }
+    val isCurrentMonth = month == YearMonth.from(today)
+    val model = remember(state.attendance, state.leaves, month) { MonthModel.build(month, today, state.attendance, state.leaves) }
 
-    val monthTitle = remember(state.summary?.month, state.selectedMonthRaw) {
-        val raw = state.summary?.month ?: state.selectedMonthRaw
-        if (raw.isBlank()) {
-            YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-        } else {
+    // Default selection: today in the current month, otherwise the latest day with a record
+    LaunchedEffect(month, model) {
+        val current = selectedDate
+        if (current == null || !current.startsWith(month.toString())) {
+            selectedDate = if (isCurrentMonth) today.toString() else model.days.keys.maxOrNull()
+        }
+    }
+
+    fun exportTimesheet(action: PdfAction, then: (File) -> Unit) {
+        if (pdfBusy != null) return
+        pdfBusy = action
+        scope.launch {
             try {
-                if (raw.length == 7) {
-                    YearMonth.parse(raw).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-                } else {
-                    raw
+                val file = withContext(Dispatchers.IO) {
+                    TimesheetPdfGenerator.generateTimesheetPdf(
+                        context = context,
+                        monthRaw = state.summary?.month ?: month.toString(),
+                        monthTitle = monthTitle,
+                        session = session,
+                        summary = state.summary,
+                        attendance = state.attendance,
+                        totalActiveHoursStr = state.totalActiveHoursStr
+                    )
                 }
-            } catch (_: Exception) {
-                raw
+                then(file)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Couldn't create the timesheet: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally {
+                pdfBusy = null
             }
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(com.skypass.skytrack.ui.components.Glass.PageColor)
-    ) {
-        com.skypass.skytrack.ui.components.GlassBackdrop(Modifier.matchParentSize())
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-                .padding(bottom = 110.dp) // Room for floating bottom nav
-        ) {
-            // Header with Month Switcher Controls
-            MonthlyTopHeader(
-                summary = state.summary,
-                selectedMonthRaw = state.selectedMonthRaw,
-                onPreviousMonth = viewModel::loadPreviousMonth,
-                onNextMonth = viewModel::loadNextMonth
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // User Greeting Section
-            MonthlyUserGreeting(
-                name = session?.name ?: "Employee",
-                employeeId = session?.employeeId ?: ""
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Central Circular Dial (Cumulative Work Hours)
-            CentralCircularDial(summary = state.summary, uiState = state)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Trio Metric Cards (Present, Leaves, Daily Avg)
-            TrioMetricCardsGrid(
-                summary = state.summary,
-                attendanceList = state.attendance
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Action Banner (Timesheet Export)
-            TimesheetExportCard(
-                isExporting = isExportingPdf,
-                targetHours = (state.summary?.workingDays ?: 0) * 8,
-                onExportClick = {
-                    if (!isExportingPdf) {
-                        coroutineScope.launch {
-                            isExportingPdf = true
-                            try {
-                                val rawMonth = state.summary?.month ?: YearMonth.now().toString()
-                                val file = withContext(Dispatchers.IO) {
-                                    TimesheetPdfGenerator.generateTimesheetPdf(
-                                        context = context,
-                                        monthRaw = rawMonth,
-                                        monthTitle = monthTitle,
-                                        session = session,
-                                        summary = state.summary,
-                                        attendance = state.attendance,
-                                        totalActiveHoursStr = state.totalActiveHoursStr
-                                    )
-                                }
-                                pdfFileToShow = file
-                            } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    "Error generating PDF: ${e.message}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } finally {
-                                isExportingPdf = false
-                            }
+    if (showPayslips && payslipsState != null && payslipsViewModel != null && session != null) {
+        PayslipsScreen(
+            state = payslipsState,
+            onBack = { showPayslips = false },
+            onOpen = { m ->
+                payslipsViewModel.open(session, m) { payslip ->
+                    scope.launch {
+                        try {
+                            val file = withContext(Dispatchers.IO) { PayslipPdfGenerator.generate(context, payslip) }
+                            payslipTitle = runCatching { YearMonth.parse(payslip.month).format(MONTH_TITLE) }.getOrDefault(payslip.month)
+                            payslipFile = file
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Couldn't create the payslip: ${e.message}", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
-            )
-
-            // Payslips for locked payroll months
-            if (payslipsViewModel != null && payslipsState != null && session != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                PayslipsSection(
-                    state = payslipsState,
-                    onOpen = { month ->
-                        payslipsViewModel.open(session, month) { payslip ->
-                            coroutineScope.launch {
-                                try {
-                                    val file = withContext(Dispatchers.IO) { PayslipPdfGenerator.generate(context, payslip) }
-                                    payslipTitle = runCatching {
-                                        YearMonth.parse(payslip.month).format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH))
-                                    }.getOrDefault(payslip.month)
-                                    payslipFile = file
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Error creating payslip PDF: ${e.message}", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    },
-                    onRetry = { payslipsViewModel.load(session) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Daily Attendance Log with Filter Tabs
-            DailyAttendanceLogSection(
-                attendanceList = state.attendance,
-                selectedFilterIndex = selectedFilterIndex,
-                onFilterSelected = { selectedFilterIndex = it }
-            )
-        }
-
-        // Floating Bottom Navigation Dock (Active on Stats)
-        SkyTrackBottomNavigationDock(
-            currentTab = SkyTrackNavTab.STATISTICS,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
-            onHomeClick = onBack,
-            onLeavesClick = onOpenLeave,
-            onAnalyticsClick = { /* Already on Stats */ },
-            onProfileClick = onOpenProfile
+            },
+            onRetry = { payslipsViewModel.load(session) }
         )
-
-        // SkyTrack Global Loading Dialog
-        com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay(
-            visible = state.isLoading
-        )
-
-        // Payslip PDF preview; the file holds salary data, so it is deleted when the viewer closes
-        payslipFile?.let { file ->
-            TimesheetPdfViewerDialog(
-                pdfFile = file,
-                monthTitle = payslipTitle,
-                employeeName = session?.name ?: "Employee",
-                onDismiss = {
-                    file.delete()
-                    payslipFile = null
+    } else {
+        Box(Modifier.fillMaxSize().background(c.bg)) {
+            PullToRefreshBox(
+                isRefreshing = pulling,
+                onRefresh = {
+                    pulling = true
+                    viewModel.retry()
+                    if (session != null) payslipsViewModel?.load(session)
                 },
-                documentLabel = "Payslip",
-                shareSubject = "Payslip - $payslipTitle"
-            )
-        }
-
-        // Monthly Timesheet PDF In-App Preview Dialog
-        if (pdfFileToShow != null) {
-            TimesheetPdfViewerDialog(
-                pdfFile = pdfFileToShow!!,
-                monthTitle = monthTitle,
-                employeeName = session?.name ?: "Employee",
-                onDismiss = { pdfFileToShow = null }
-            )
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// TOP HEADER WITH MONTH SWITCHER
-// -------------------------------------------------------------
-@Composable
-private fun MonthlyTopHeader(
-    summary: MonthlyAttendanceSummary?,
-    selectedMonthRaw: String,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit
-) {
-    val monthTitle = remember(summary?.month, selectedMonthRaw) {
-        val raw = summary?.month ?: selectedMonthRaw
-        if (raw.isBlank()) {
-            YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-        } else {
-            try {
-                if (raw.length == 7) {
-                    YearMonth.parse(raw).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-                } else {
-                    raw
-                }
-            } catch (_: Exception) {
-                raw
-            }
-        }
-    }
-
-    val workingDays = summary?.workingDays ?: 0
-    val targetHours = workingDays * 8
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Calendar Icon Card
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .glass(RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.fillMaxSize()
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.CalendarToday,
-                    contentDescription = "Month",
-                    tint = BrandRed,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp, bottom = 100.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = "STATISTICS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Slate400,
-                        letterSpacing = 0.8.sp
+                    SkyScreenTitle("Monthly")
+                    MonthSelector(
+                        title = monthTitle,
+                        canGoNext = !isCurrentMonth && month.isBefore(YearMonth.from(today)),
+                        onPrevious = viewModel::loadPreviousMonth,
+                        onNext = viewModel::loadNextMonth
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(Emerald500)
-                    )
-                }
+                    SkySegmented(listOf("Calendar", "Daily log"), view, { view = it })
 
-                Text(
-                    text = monthTitle,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900,
-                    letterSpacing = (-0.4).sp
-                )
+                    if (state.error != null && !state.isLoading) {
+                        SkyErrorBanner(state.error ?: "Unable to load attendance.")
+                        SkyOutlineButton("Try again", onClick = viewModel::retry)
+                    }
 
-                val displayTargetHours = summary?.targetHoursFormatted ?: "${targetHours}h"
-//                Text(
-//                    text = "$workingDays Working Days • $displayTargetHours Target",
-//                    fontSize = 11.sp,
-//                    fontWeight = FontWeight.Medium,
-//                    color = Slate500
-//                )
-            }
-        }
+                    MonthHero(model, state.totalActiveHoursStr, state.actualHoursNeededStr, isCurrentMonth)
 
-        // Month Navigation Buttons (Chevron Cards)
-        Row(
-            modifier = Modifier
-                .glass(RoundedCornerShape(12.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            GlassSurface(
-                modifier = Modifier.size(32.dp),
-                shape = RoundedCornerShape(8.dp),
-                onClick = onPreviousMonth
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronLeft,
-                        contentDescription = "Previous Month",
-                        tint = Slate400,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    if (view == 0) {
+                        MonthFigures(model, state.totalActiveHoursStr, state.summary?.averageHours ?: "0h 00m")
+                        CalendarCard(model, month, today, selectedDate) { selectedDate = it }
+                        selectedDate?.let { date -> DayDetail(model, date, today) }
+                        TimesheetCard(
+                            monthTitle = monthTitle,
+                            busy = pdfBusy,
+                            onPreview = { exportTimesheet(PdfAction.PREVIEW) { pdfFileToShow = it } },
+                            onShare = {
+                                exportTimesheet(PdfAction.SHARE) {
+                                    sharePdfFile(context, it, "Monthly Timesheet - $monthTitle")
+                                }
+                            },
+                            onOpenExternal = { exportTimesheet(PdfAction.OPEN) { openPdfInExternalViewer(context, it) } }
+                        )
+                        if (payslipsViewModel != null && session != null) {
+                            PayslipsEntry(onClick = { showPayslips = true })
+                        }
+                        SomethingWrongCard()
+                    } else {
+                        DailyLog(model, today, logFilter) { logFilter = it }
+                    }
+
+                    state.loadedAt?.let {
+                        Text(
+                            "Last updated ${it.format(TIME)} · Pull down to refresh",
+                            style = SkyType.caption,
+                            color = c.text3,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
 
-            GlassSurface(
-                modifier = Modifier.size(32.dp),
-                shape = RoundedCornerShape(8.dp),
-                onClick = onNextMonth
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = "Next Month",
-                        tint = Slate400,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// USER GREETING SECTION
-// -------------------------------------------------------------
-@Composable
-private fun MonthlyUserGreeting(
-    name: String,
-    employeeId: String
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Good day,",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = Slate400
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = name,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Slate900,
-                letterSpacing = (-0.3).sp
+            SkyTrackBottomNavigationDock(
+                currentTab = SkyTrackNavTab.STATISTICS,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onHomeClick = onBack,
+                onLeavesClick = onOpenLeave,
+                onAnalyticsClick = { },
+                onProfileClick = onOpenProfile
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Slate100)
-                    .border(1.dp, Slate200, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = employeeId,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate500
-                )
+
+            SkyTrackLoadingOverlay(visible = state.isLoading && !pulling)
+        }
+    }
+
+    // Payslip PDF; it holds salary data, so the file is deleted when the viewer closes
+    payslipFile?.let { file ->
+        TimesheetPdfViewerDialog(
+            pdfFile = file,
+            monthTitle = payslipTitle,
+            employeeName = session?.name ?: "Employee",
+            onDismiss = {
+                file.delete()
+                payslipFile = null
+            },
+            documentLabel = "Payslip",
+            shareSubject = "Payslip - $payslipTitle"
+        )
+    }
+
+    pdfFileToShow?.let { file ->
+        TimesheetPdfViewerDialog(
+            pdfFile = file,
+            monthTitle = monthTitle,
+            employeeName = session?.name ?: "Employee",
+            onDismiss = { pdfFileToShow = null }
+        )
+    }
+}
+
+private enum class PdfAction { PREVIEW, SHARE, OPEN }
+
+// ---------------------------------------------------------------------------------------------
+// Day classification
+// ---------------------------------------------------------------------------------------------
+
+/** What a calendar day was, in the terms of the legend */
+internal enum class DayKind(val label: String) {
+    WORKING("Working"),
+    WORKED("Present"),
+    LATE("Late"),
+    HALF_DAY("Half day"),
+    ABSENT("Absent"),
+    PAID_LEAVE("Paid leave"),
+    UNPAID_LEAVE("Unpaid leave"),
+    HOLIDAY("Public holiday"),
+    WEEK_OFF("Week off"),
+    NOT_YET("Not checked in"),
+    FUTURE("Upcoming"),
+    NONE("No record");
+
+    val isPresent get() = this == WORKING || this == WORKED || this == LATE || this == HALF_DAY
+    val isLeave get() = this == PAID_LEAVE || this == UNPAID_LEAVE
+}
+
+internal data class LeaveDay(val paid: Boolean, val weight: Float)
+
+internal data class DayInfo(val date: LocalDate, val kind: DayKind, val record: MonthlyAttendanceDto?, val leave: LeaveDay?)
+
+/** Everything the screen shows for one month, worked out once from the attendance and approved leaves */
+internal class MonthModel(
+    val days: Map<String, DayInfo>,
+    /** Approved leave falling in this month, including days still ahead */
+    val leaveDays: Map<String, LeaveDay>,
+    val today: LocalDate
+) {
+    val present = days.values.count { it.kind.isPresent }
+    val late = days.values.count { it.kind == DayKind.LATE }
+    val absent = days.values.count { it.kind == DayKind.ABSENT }
+    /** Working days so far: present or absent (leave, holidays, week-offs and today before check-in are left out) */
+    val elapsed = present + absent
+    val paidLeave = leaveDays.values.filter { it.paid }.sumOf { it.weight.toDouble() }
+    val unpaidLeave = leaveDays.values.filter { !it.paid }.sumOf { it.weight.toDouble() }
+
+    fun kindOn(date: LocalDate): DayKind {
+        days[date.toString()]?.let { return it.kind }
+        if (date.isAfter(today)) {
+            leaveDays[date.toString()]?.let { return leaveKind(it) }
+            return DayKind.FUTURE
+        }
+        return DayKind.NONE
+    }
+
+    companion object {
+        fun build(month: YearMonth, today: LocalDate, attendance: List<MonthlyAttendanceDto>, leaves: List<LeaveDto>): MonthModel {
+            val byDate = attendance.associateBy { it.date.take(10) }
+            val allocation = allocateLeave(leaves, byDate)
+            val inMonth = allocation.filterKeys { it.startsWith(month.toString()) }
+            val days = byDate.mapNotNull { (date, item) ->
+                val d = runCatching { LocalDate.parse(date) }.getOrNull() ?: return@mapNotNull null
+                if (YearMonth.from(d) != month) return@mapNotNull null
+                date to DayInfo(d, classify(item, d, today, inMonth[date]), item, inMonth[date])
+            }.toMap()
+            return MonthModel(days, inMonth, today)
+        }
+
+        private fun leaveKind(leave: LeaveDay) = when {
+            leave.weight < 0.99f -> DayKind.HALF_DAY
+            leave.paid -> DayKind.PAID_LEAVE
+            else -> DayKind.UNPAID_LEAVE
+        }
+
+        private fun classify(item: MonthlyAttendanceDto, date: LocalDate, today: LocalDate, leave: LeaveDay?): DayKind {
+            val s = item.status.lowercase()
+            val punched = !item.login.isNullOrBlank() || !item.rawCheckIn.isNullOrBlank()
+            return when {
+                s.contains("working") -> DayKind.WORKING
+                punched && s.contains("late") -> DayKind.LATE
+                punched && s.contains("half") -> DayKind.HALF_DAY
+                punched -> DayKind.WORKED
+                s.contains("leave") || s.contains("sick") || s.contains("casual") ->
+                    leave?.let { leaveKind(it) } ?: DayKind.PAID_LEAVE
+                s.contains("holiday") -> DayKind.HOLIDAY
+                s.contains("weekend") || s.contains("week_off") || s.contains("off") -> DayKind.WEEK_OFF
+                s.contains("absent") -> if (date == today) DayKind.NOT_YET else DayKind.ABSENT
+                else -> DayKind.NONE
             }
+        }
+
+        /**
+         * Spreads each approved leave's paid / loss-of-pay days over its dates, paid days first. Week-offs and
+         * holidays inside the range (as the attendance list reports them) are not leave days.
+         */
+        private fun allocateLeave(leaves: List<LeaveDto>, byDate: Map<String, MonthlyAttendanceDto>): Map<String, LeaveDay> {
+            val out = HashMap<String, LeaveDay>()
+            for (leave in leaves) {
+                val from = leave.from?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: continue
+                val to = leave.to?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: from
+                val dates = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
+                    .filter { d ->
+                        val s = byDate[d.toString()]?.status?.lowercase().orEmpty()
+                        !s.contains("weekend") && !s.contains("holiday")
+                    }
+                    .toList()
+                if (dates.isEmpty()) continue
+                val total = leave.leaveDays?.takeIf { it > 0f } ?: dates.size.toFloat()
+                val weight = (total / dates.size).coerceAtMost(1f)
+                var paidLeft = leave.paidLeaveDays ?: (total - (leave.lopDays ?: 0f)).coerceAtLeast(0f)
+                for (d in dates) {
+                    val paid = paidLeft >= weight - 0.001f
+                    if (paid) paidLeft -= weight
+                    out[d.toString()] = LeaveDay(paid, weight)
+                }
+            }
+            return out
         }
     }
 }
 
-// -------------------------------------------------------------
-// CENTRAL CIRCULAR DIAL (HERO GAUGE)
-// -------------------------------------------------------------
 @Composable
-private fun CentralCircularDial(summary: MonthlyAttendanceSummary?, uiState: MonthlyStatisticsUiState) {
-    val rawTotal = uiState.totalActiveHoursStr.trim()
-    val totalHoursStr = if (rawTotal.isBlank() || rawTotal == "00:00") "0h 00m" else rawTotal
-    val defaultTargetHours = remember(summary?.workingDays) {
-        val days = summary?.workingDays ?: 0
-        if (days > 0) (days * 8.0) else 160.0
-    }
+private fun dotColor(kind: DayKind, c: SkyColors): Color? = when (kind) {
+    DayKind.WORKING, DayKind.WORKED -> c.success
+    DayKind.LATE -> c.warning
+    DayKind.ABSENT -> absentColor(c)
+    DayKind.PAID_LEAVE -> c.red
+    DayKind.UNPAID_LEAVE -> unpaidColor(c)
+    DayKind.HALF_DAY -> c.text
+    DayKind.HOLIDAY -> c.text2
+    DayKind.WEEK_OFF -> c.text3
+    DayKind.FUTURE -> c.border
+    DayKind.NOT_YET, DayKind.NONE -> null
+}
 
-    val targetHoursStr = uiState.actualHoursNeededStr.ifBlank { "${(summary?.workingDays ?: 0) * 8}h" }
+private fun absentColor(c: SkyColors) = if (c.isDark) Color(0xFFEF5350) else Color(0xFFC62828)
+private fun unpaidColor(c: SkyColors) = if (c.isDark) Color(0xFFB8323D) else Color(0xFFA71925)
 
-    // Parse logged hours to calculate percentage
-    val loggedHoursVal = remember(totalHoursStr) {
-        try {
-            val match = Regex("""(\d+)h\s*(\d+)m""").find(totalHoursStr)
-            if (match != null) {
-                val h = match.groupValues[1].toDoubleOrNull() ?: 0.0
-                val m = match.groupValues[2].toDoubleOrNull() ?: 0.0
-                h + (m / 60.0)
-            } else {
-                val parts = totalHoursStr.split(":")
-                if (parts.size >= 2) {
-                    val h = parts[0].trim().toDoubleOrNull() ?: 0.0
-                    val m = parts[1].trim().toDoubleOrNull() ?: 0.0
-                    h + (m / 60.0)
-                } else {
-                    totalHoursStr.replace(Regex("""[^\d.]"""), "").toDoubleOrNull() ?: 0.0
-                }
-            }
-        } catch (_: Exception) {
-            0.0
-        }
-    }
+private fun badgeTone(kind: DayKind) = when (kind) {
+    DayKind.WORKING, DayKind.WORKED -> BadgeTone.SUCCESS
+    DayKind.LATE, DayKind.HALF_DAY -> BadgeTone.WARNING
+    DayKind.ABSENT, DayKind.UNPAID_LEAVE -> BadgeTone.DANGER
+    else -> BadgeTone.NEUTRAL
+}
 
-    val targetHoursVal = remember(targetHoursStr, defaultTargetHours) {
-        try {
-            val match = Regex("""(\d+)h\s*(\d*)m?""").find(targetHoursStr)
-            if (match != null) {
-                val h = match.groupValues[1].toDoubleOrNull() ?: 0.0
-                val m = match.groupValues.getOrNull(2)?.toDoubleOrNull() ?: 0.0
-                h + (m / 60.0)
-            } else {
-                val parts = targetHoursStr.split(":")
-                if (parts.size >= 2) {
-                    val h = parts[0].trim().toDoubleOrNull() ?: 0.0
-                    val m = parts[1].trim().toDoubleOrNull() ?: 0.0
-                    h + (m / 60.0)
-                } else {
-                    targetHoursStr.replace(Regex("""[^\d.]"""), "").toDoubleOrNull() ?: defaultTargetHours
-                }
-            }
-        } catch (_: Exception) {
-            defaultTargetHours
-        }.let { if (it <= 0) defaultTargetHours else it }
-    }
+// ---------------------------------------------------------------------------------------------
+// Top of the screen
+// ---------------------------------------------------------------------------------------------
 
-    val progressFraction = remember(loggedHoursVal, targetHoursVal) {
-        (loggedHoursVal / targetHoursVal).coerceIn(0.0, 1.0).toFloat()
-    }
-
-    val animatedSweep by animateFloatAsState(
-        targetValue = progressFraction * 360f,
-        animationSpec = tween(durationMillis = 1000),
-        label = "dialSweep"
-    )
-
-    Box(
+@Composable
+private fun MonthSelector(title: String, canGoNext: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val c = SkyTheme.colors
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center
+            .shadow(10.dp, CircleShape, ambientColor = Color(0x12000000), spotColor = Color(0x12000000))
+            .clip(CircleShape)
+            .background(c.surface)
+            .border(1.dp, c.border, CircleShape)
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Dial Canvas (256.dp)
-        Box(
-            modifier = Modifier
-                .size(256.dp)
-                .glass(CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokePx = 9.dp.toPx()
-                val radius = (size.minDimension / 2f) - (strokePx / 2f) - 6.dp.toPx()
-                val centerOffset = Offset(size.width / 2f, size.height / 2f)
-
-                // Background Track Ring
-                drawCircle(
-                    color = Slate100,
-                    radius = radius,
-                    center = centerOffset,
-                    style = Stroke(width = strokePx)
-                )
-
-                // Dashed Inner Decorative Ring
-                val dashedRadius = radius - 14.dp.toPx()
-                drawCircle(
-                    color = Slate200,
-                    radius = dashedRadius,
-                    center = centerOffset,
-                    style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                    )
-                )
-
-                // Active Progress Arc (starting at top = -90 degrees)
-                drawArc(
-                    color = BrandRed,
-                    startAngle = -90f,
-                    sweepAngle = animatedSweep,
-                    useCenter = false,
-                    topLeft = Offset(centerOffset.x - radius, centerOffset.y - radius),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                )
-            }
-
-            // Dial Center Content
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "TOTAL ACTIVE HOURS",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate400,
-                    letterSpacing = 0.8.sp
-                )
-
-                Text(
-                    text = totalHoursStr,
-                    fontSize = if (totalHoursStr.length > 7) 32.sp else 38.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Slate900,
-                    letterSpacing = (-1.0).sp,
-                    modifier = Modifier.padding(vertical = 2.dp)
-                )
-
-                // Remaining Quota Capsule Badge
-//                Surface(
-//                    shape = CircleShape,
-//                    color = Rose50,
-//                    border = BorderStroke(1.dp, Rose100),
-//                    modifier = Modifier.padding(top = 4.dp)
-//                ) {
-//                    Row(
-//                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-//                        verticalAlignment = Alignment.CenterVertically,
-//                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-//                    ) {
-//                        Icon(
-//                            imageVector = Icons.Rounded.AccessTime,
-//                            contentDescription = "Quota",
-//                            tint = BrandRed,
-//                            modifier = Modifier.size(13.dp)
-//                        )
-//                        Text(
-//                            text = "11h 30m left in quota",
-//                            fontSize = 11.sp,
-//                            fontWeight = FontWeight.SemiBold,
-//                            color = BrandRed
-//                        )
-//                    }
-//                }
-
-                // Actual Hours Needed Chip
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccessTime,
-                        contentDescription = "Target",
-                        tint = Emerald600,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    val percentDone = (progressFraction * 100).toInt()
-                    Text(
-                        text = "${uiState.actualHoursNeededStr} Target • $percentDone% Done",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Emerald600
-                    )
-                }
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// TRIO METRIC CARDS GRID
-// -------------------------------------------------------------
-@Composable
-private fun TrioMetricCardsGrid(
-    summary: MonthlyAttendanceSummary?,
-    attendanceList: List<MonthlyAttendanceDto>
-) {
-    val casualCount = remember(attendanceList) {
-        attendanceList.count { it.status.contains("casual", ignoreCase = true) }
-    }
-    val sickCount = remember(attendanceList) {
-        attendanceList.count { it.status.contains("sick", ignoreCase = true) }
-    }
-    val leaveCount = remember(attendanceList, summary) {
-        summary?.leaveDays ?: attendanceList.count {
-            val s = it.status.lowercase()
-            val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-            !hasPunch && (s.contains("leave") || s.contains("sick") || s.contains("casual"))
-        }
-    }
-    val absentDays = remember(attendanceList, summary) {
-        summary?.absentDays ?: attendanceList.count { it.status.equals("absent", ignoreCase = true) }
-    }
-    val presentDays = remember(attendanceList, summary) {
-        summary?.presentDays?.takeIf { it > 0 } ?: attendanceList.count {
-            val s = it.status.lowercase()
-            val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-            s.contains("present") || s.contains("working") || s.contains("incomplete") || hasPunch
-        }
-    }
-    val workingDays = remember(attendanceList, summary) {
-        (summary?.workingDays ?: attendanceList.count {
-            val s = it.status.lowercase()
-            !s.contains("weekend") && !s.contains("holiday")
-        }).coerceAtLeast(1)
-    }
-    val averageHours = summary?.averageHours?.ifBlank { "0h 0m" } ?: "0h 0m"
-    val presentPercent = remember(summary, presentDays, workingDays) {
-        summary?.presentPercent ?: if (workingDays > 0) {
-            ((presentDays.toDouble() / workingDays.toDouble()) * 100).toInt().coerceIn(0, 100)
-        } else 0
-    }
-
-    val leaveDisplayDays = if (leaveCount > 0) leaveCount else absentDays
-    val leaveSubtitle = if (leaveCount > 0) "Leaves" else "Leaves / Absent"
-    val leaveBadgeText = when {
-        casualCount > 0 && sickCount > 0 -> "$casualCount Cas • $sickCount Sick"
-        casualCount > 0 -> "$casualCount Casual"
-        sickCount > 0 -> "$sickCount Sick"
-        absentDays > 0 -> "$absentDays Absent"
-        else -> "0 Taken"
-    }
-
-    val avgBadgeText = when {
-        !summary?.differenceFormatted.isNullOrBlank() && summary?.differenceFormatted != "0h 0m" && summary?.differenceFormatted != "00:00" ->
-            "${summary.differenceFormatted} OT"
-        !summary?.overtimeFormatted.isNullOrBlank() && summary?.overtimeFormatted != "0h 0m" && summary?.overtimeFormatted != "00:00" ->
-            "+${summary.overtimeFormatted} OT"
-        !summary?.totalBreakFormatted.isNullOrBlank() && summary?.totalBreakFormatted != "0h 0m" && summary?.totalBreakFormatted != "00:00" ->
-            "Break: ${summary.totalBreakFormatted}"
-        else -> "On Target"
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Metric 1: Present
-        TrioCard(
-            icon = Icons.Rounded.CheckCircle,
-            iconTint = Emerald600,
-            iconBg = Emerald50,
-            value = "$presentDays Days",
-            subtitle = "Present ($presentPercent%)",
-            badgeText = "$presentPercent% Rate",
-            badgeBg = Emerald50,
-            badgeTextColor = Emerald700,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Metric 2: Leaves
-        TrioCard(
-            icon = Icons.Rounded.EventBusy,
-            iconTint = BrandRed,
-            iconBg = Rose50,
-            value = "$leaveDisplayDays Days",
-            subtitle = leaveSubtitle,
-            badgeText = leaveBadgeText,
-            badgeBg = Rose50,
-            badgeTextColor = Rose700,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Metric 3: Daily Average
-        TrioCard(
-            icon = Icons.Rounded.BarChart,
-            iconTint = Purple600,
-            iconBg = Purple50,
-            value = averageHours,
-            subtitle = "Daily Avg",
-            badgeText = avgBadgeText,
-            badgeBg = Purple50,
-            badgeTextColor = Purple700,
-            modifier = Modifier.weight(1f)
-        )
+        MonthArrow(SkyIcons.chevLeft, "Previous month", true, onPrevious)
+        Text(title, style = SkyType.sectionTitle, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        MonthArrow(SkyIcons.chevRight, "Next month", canGoNext, onNext)
     }
 }
 
 @Composable
-private fun TrioCard(
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    value: String,
-    subtitle: String,
-    badgeText: String,
-    badgeBg: Color,
-    badgeTextColor: Color,
-    modifier: Modifier = Modifier
-) {
-    GlassSurface(
-        modifier = modifier.height(130.dp),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = value,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Slate400,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(badgeBg)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = badgeText,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeTextColor,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// TIMESHEET EXPORT CARD WITH TOOLTIP
-// -------------------------------------------------------------
-@Composable
-private fun TimesheetExportCard(
-    isExporting: Boolean,
-    targetHours: Int,
-    onExportClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-//        // Tooltip with downward triangle pointer
-//        Box(
-//            modifier = Modifier
-//                .shadow(2.dp, RoundedCornerShape(8.dp))
-//                .clip(RoundedCornerShape(8.dp))
-//                .background(Slate900)
-//                .padding(horizontal = 14.dp, vertical = 6.dp)
-//        ) {
-//            Text(
-//                text = "Target: $targetHours hrs • Export Timesheet PDF",
-//                fontSize = 11.sp,
-//                fontWeight = FontWeight.SemiBold,
-//                color = Color.White
-//            )
-//        }
-
-        // Downward Triangle Pointer
-//        Canvas(modifier = Modifier.size(width = 12.dp, height = 6.dp)) {
-//            val path = Path().apply {
-//                moveTo(0f, 0f)
-//                lineTo(size.width, 0f)
-//                lineTo(size.width / 2f, size.height)
-//                close()
-//            }
-//            drawPath(path, color = Slate900)
-//        }
-
-//        Spacer(modifier = Modifier.height(4.dp))
-
-        // Timesheet PDF Action Card
-        GlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Slate100),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Description,
-                            contentDescription = "PDF",
-                            tint = Slate600,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Column {
-                        Text(
-                            text = "Monthly Timesheet PDF",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate800
-                        )
-                        Text(
-                            text = "Check In/Out • Break & Active Hours",
-                            fontSize = 10.sp,
-                            color = Slate400
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onExportClick,
-                    enabled = !isExporting,
-                    modifier = Modifier.tintedGlass(
-                        RoundedCornerShape(12.dp),
-                        if (isExporting) Slate400 else BrandRed,
-                        elevation = if (isExporting) 0.dp else 5.dp
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.Transparent
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        if (isExporting) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
-                        Text(
-                            text = if (isExporting) "Generating..." else "Export",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// DAILY ATTENDANCE TIMELINE LOG
-// -------------------------------------------------------------
-@Composable
-private fun DailyAttendanceLogSection(
-    attendanceList: List<MonthlyAttendanceDto>,
-    selectedFilterIndex: Int,
-    onFilterSelected: (Int) -> Unit
-) {
-    val todayStr = remember { com.skypass.skytrack.util.AttendanceDates.today() }
-    val validList = remember(attendanceList, todayStr) {
-        attendanceList.filter { it.date <= todayStr }
-    }
-
-    val presentCount = remember(validList) {
-        validList.count { 
-            val s = it.status.lowercase()
-            val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-            s.contains("present") || s.contains("working") || s.contains("incomplete") || hasPunch
-        }
-    }
-    val leaveOrAbsentCount = remember(validList) {
-        validList.count { 
-            val s = it.status.lowercase()
-            val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-            !hasPunch && (s.contains("leave") || s.contains("sick") || s.contains("casual") || s.contains("absent"))
-        }
-    }
-
-    val filteredList = remember(validList, selectedFilterIndex) {
-        when (selectedFilterIndex) {
-            1 -> validList.filter { 
-                val s = it.status.lowercase()
-                val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-                s.contains("present") || s.contains("working") || s.contains("incomplete") || hasPunch
-            }
-            2 -> validList.filter { 
-                val s = it.status.lowercase()
-                val hasPunch = !it.login.isNullOrBlank() || !it.rawCheckIn.isNullOrBlank()
-                !hasPunch && (s.contains("leave") || s.contains("sick") || s.contains("casual") || s.contains("absent"))
-            }
-            else -> validList
-        }
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Log Section Header & Filter Tabs
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "Daily Attendance Log",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900
-                )
-                Text(
-                    text = "Shift verification timeline",
-                    fontSize = 10.sp,
-                    color = Slate400
-                )
-            }
-
-            // Filter Tabs (All / Present / Leaves)
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Slate200.copy(alpha = 0.45f))
-                    .padding(2.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                FilterTabButton(
-                    title = "All",
-                    isSelected = selectedFilterIndex == 0,
-                    onClick = { onFilterSelected(0) }
-                )
-                FilterTabButton(
-                    title = "Present ($presentCount)",
-                    isSelected = selectedFilterIndex == 1,
-                    onClick = { onFilterSelected(1) }
-                )
-                FilterTabButton(
-                    title = "Leaves ($leaveOrAbsentCount)",
-                    isSelected = selectedFilterIndex == 2,
-                    onClick = { onFilterSelected(2) }
-                )
-            }
-        }
-
-        // Timeline Items
-        if (filteredList.isEmpty()) {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No attendance records found for this filter.",
-                        fontSize = 12.sp,
-                        color = Slate400,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                filteredList.forEach { item ->
-                    AttendanceRecordCard(item = item)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterTabButton(
-    title: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
+private fun MonthArrow(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val c = SkyTheme.colors
     Box(
-        modifier = Modifier
-            .then(
-                if (isSelected) Modifier.glass(RoundedCornerShape(6.dp), elevation = 2.dp)
-                else Modifier.clip(RoundedCornerShape(6.dp))
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier
+            .size(40.dp)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(CircleShape)
+            .background(c.surface2)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
+    ) { SkyIcon(icon, c.text, size = 18.dp, contentDescription = description) }
+}
+
+@Composable
+private fun MonthHero(model: MonthModel, totalHours: String, targetHours: String, isCurrentMonth: Boolean) {
+    val h = HeroColors
+    val rate = if (model.elapsed > 0) model.present * 100 / model.elapsed else null
+    val worked = parseMinutes(totalHours)
+    val target = parseMinutes(targetHours)
+    HeroCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            HeroBadge("${model.present} of ${model.elapsed} days", if (rate == null || rate >= 90) h.success else h.warning)
+            Spacer(Modifier.weight(1f))
+            Text(if (isCurrentMonth) "This month so far" else "Whole month", style = SkyType.subtitle, color = h.text2)
+        }
+        Column {
+            Text("Attendance rate", style = SkyType.subtitle, color = h.text2)
+            Text(
+                rate?.let { "$it%" } ?: "—",
+                style = SkyType.clock.copy(fontSize = 52.sp, letterSpacing = (-0.02).em),
+                color = h.text
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkyProgressBar(
+                fraction = if (target > 0) worked.toFloat() / target else 0f,
+                color = h.red,
+                track = HeroGlass
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text("Hours vs target", style = SkyType.caption, color = h.text2, modifier = Modifier.weight(1f))
+                Text("${formatMinutes(worked)} of ${formatTarget(target)}", style = SkyType.badge, color = h.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthFigures(model: MonthModel, totalHours: String, averageHours: String) {
+    val c = SkyTheme.colors
+    SoftPanel("Month figures") {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatRow {
+                StatTile("Days present", model.present.toString(), Modifier.weight(1f), SkyIcons.check, valueStyle = SkyType.button17.copy(fontWeight = FontWeight.Bold))
+                StatTile(
+                    "Late days", model.late.toString(), Modifier.weight(1f), SkyIcons.clock,
+                    valueColor = if (model.late > 0) c.warning else c.text,
+                    valueStyle = SkyType.button17.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+            StatRow {
+                StatTile("Absences", model.absent.toString(), Modifier.weight(1f), SkyIcons.close, valueStyle = SkyType.button17.copy(fontWeight = FontWeight.Bold))
+                StatTile(
+                    "Leaves", "${formatDays(model.paidLeave)} paid · ${formatDays(model.unpaidLeave)} unpaid", Modifier.weight(1f), SkyIcons.umbrella,
+                    valueStyle = SkyType.button14.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+            StatRow {
+                StatTile("Total active hours", totalHours, Modifier.weight(1f), SkyIcons.timer, valueStyle = SkyType.button17.copy(fontWeight = FontWeight.Bold))
+                StatTile("Daily average", averageHours, Modifier.weight(1f), SkyIcons.chart, valueStyle = SkyType.button17.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calendar
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun CalendarCard(model: MonthModel, month: YearMonth, today: LocalDate, selected: String?, onSelect: (String) -> Unit) {
+    val c = SkyTheme.colors
+    SkyCard {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { i, d ->
+                    Box(Modifier.weight(1f).height(24.dp), contentAlignment = Alignment.Center) {
+                        Text(d, style = SkyType.captionMedium.copy(fontSize = 11.sp), color = if (i == 6) c.text3 else c.text2)
+                    }
+                }
+            }
+            val lead = month.atDay(1).dayOfWeek.value - 1
+            val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+            cells.chunked(7).forEach { week ->
+                Row(Modifier.fillMaxWidth()) {
+                    week.forEach { date ->
+                        if (date == null) Spacer(Modifier.weight(1f).height(46.dp))
+                        else CalendarDay(date, model.kindOn(date), date == today, date.toString() == selected, Modifier.weight(1f)) { onSelect(date.toString()) }
+                    }
+                    repeat(7 - week.size) { Spacer(Modifier.weight(1f).height(46.dp)) }
+                }
+            }
+        }
+        SkyDivider()
+        Legend()
+    }
+}
+
+@Composable
+private fun CalendarDay(date: LocalDate, kind: DayKind, isToday: Boolean, isSelected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    val textColor = when {
+        isSelected -> c.onInk
+        kind == DayKind.WEEK_OFF || kind == DayKind.NONE -> c.text3
+        kind == DayKind.FUTURE -> if (date.dayOfWeek == DayOfWeek.SUNDAY) c.text3 else c.text2
+        else -> c.text
+    }
+    Column(
+        modifier = modifier
+            .height(46.dp)
+            .clip(shape)
+            .background(if (isSelected) c.ink else Color.Transparent)
+            .then(if (isToday && !isSelected) Modifier.border(1.5.dp, c.red, shape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
     ) {
         Text(
-            text = title,
-            fontSize = 10.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (isSelected) Slate900 else Slate500
+            date.dayOfMonth.toString(),
+            style = SkyType.bodyMedium.copy(fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Medium),
+            color = textColor
         )
+        val dot = dotColor(kind, c)
+        Box(Modifier.size(5.dp).clip(CircleShape).background(dot ?: Color.Transparent))
     }
 }
 
 @Composable
-private fun AttendanceRecordCard(item: MonthlyAttendanceDto) {
-    val statusLower = item.status.lowercase()
-    val isSick = statusLower.contains("sick")
-    val isCasual = statusLower.contains("casual")
-    val isLeave = isSick || isCasual || statusLower.contains("leave")
-    val isAbsent = statusLower.contains("absent")
-    val isHoliday = statusLower.contains("holiday")
-    val isWeekend = statusLower.contains("weekend")
-
-    fun formatPunchTime(timeStr: String?): String {
-        if (timeStr.isNullOrBlank()) return "--"
-        val trimmed = timeStr.trim()
-        if (trimmed.matches(Regex("""^\d{1,2}:\d{2}(\s*[AaPp][Mm])?$"""))) {
-            return trimmed
-        }
-        try {
-            // Timestamps (with Z or an offset) are shown in the device's local timezone
-            val instant = try {
-                java.time.Instant.parse(trimmed)
-            } catch (_: Exception) {
-                java.time.OffsetDateTime.parse(trimmed).toInstant()
-            }
-            return java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.ENGLISH)
-                .format(instant.atZone(java.time.ZoneId.systemDefault()))
-        } catch (_: Exception) {}
-        try {
-            val ldt = java.time.LocalDateTime.parse(trimmed.take(19))
-            return java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.ENGLISH).format(ldt)
-        } catch (_: Exception) {}
-        return trimmed
-    }
-
-    // Prefer the raw timestamps so times are shown in the device's local timezone
-    val rawLogin = item.rawCheckIn?.takeIf { it.isNotBlank() } ?: item.login?.takeIf { it.isNotBlank() }
-    val todayStr = remember { com.skypass.skytrack.util.AttendanceDates.today() }
-    val isPastDay = item.date < todayStr
-    val rawLogout = item.rawCheckOut?.takeIf { it.isNotBlank() }
-        ?: item.logout?.takeIf { it.isNotBlank() }
-        ?: if (isPastDay && !rawLogin.isNullOrBlank()) "06:00 PM" else null
-    val hasPunchTimes = !rawLogin.isNullOrBlank()
-    val hasOutTime = !rawLogout.isNullOrBlank()
-
-    val inTime = formatPunchTime(rawLogin)
-    val outTime = formatPunchTime(rawLogout)
-
-    val isWorking = statusLower.contains("working") || (hasPunchTimes && !hasOutTime && item.date == todayStr)
-    val isPresent = statusLower.contains("present") || statusLower.contains("incomplete") || (hasPunchTimes && hasOutTime) || (hasPunchTimes && item.date != todayStr)
-
-    val formattedDate = remember(item.date) {
-        try {
-            LocalDate.parse(item.date).format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH))
-        } catch (_: Exception) {
-            item.date
-        }
-    }
-
-    val (iconBg, iconTint, statusBadgeText, badgeBg, badgeTextColor, iconVector) = when {
-        isWorking -> Tuple6(Blue50, Blue600, "Working", Blue50, Blue600, Icons.AutoMirrored.Rounded.Login)
-        isPresent -> Tuple6(Emerald50, Emerald600, "Present", Emerald50, Emerald600, Icons.AutoMirrored.Rounded.Login)
-        isSick -> Tuple6(Amber50, Amber600, "Sick Leave", Amber50, Amber700, Icons.Rounded.EventBusy)
-        isCasual -> Tuple6(Rose50, BrandRed, "Casual Leave", Rose50, Rose700, Icons.Rounded.EventBusy)
-        isLeave -> Tuple6(Rose50, BrandRed, item.status.ifBlank { "Leave" }, Rose50, Rose700, Icons.Rounded.EventBusy)
-        isAbsent -> Tuple6(Rose50, BrandRed, "Absent", Rose50, Rose700, Icons.Rounded.EventBusy)
-        isHoliday -> Tuple6(Blue50, Blue600, "Holiday", Blue50, Blue600, Icons.Rounded.CalendarToday)
-        isWeekend -> Tuple6(Slate100, Slate500, "Weekend", Slate100, Slate600, Icons.Rounded.CalendarToday)
-        else -> Tuple6(Slate100, Slate500, item.status.ifBlank { "Off" }, Slate100, Slate600, Icons.Rounded.CalendarToday)
-    }
-
-    val timeSubtitle = when {
-        isWorking -> "$inTime - Active"
-        hasPunchTimes && hasOutTime -> "$inTime - $outTime"
-        hasPunchTimes && item.date == todayStr -> "$inTime - Active"
-        hasPunchTimes -> "$inTime - 06:00 PM"
-        isLeave -> "Approved • Verified"
-        isAbsent -> "Unmarked Absence"
-        isHoliday -> "Public Holiday"
-        isWeekend -> "Non-Working Day"
-        else -> "--"
-    }
-
-    val hoursRightText = when {
-        !item.hours.isNullOrBlank() && item.hours != "00:00" && item.hours != "0h 00m" -> item.hours
-        isWorking -> item.hours?.takeIf { it.isNotBlank() && it != "0h 00m" } ?: "Active"
-        hasPunchTimes -> item.hours?.takeIf { it.isNotBlank() && it != "0h 00m" } ?: "3h 12m"
-        isLeave -> "Full Day"
-        isAbsent -> "0h 00m"
-        isHoliday || isWeekend -> "Off"
-        else -> item.hours?.ifBlank { "0h 00m" } ?: "0h 00m"
-    }
-
-    val otSubtitle = when {
-        isWorking -> "In Progress"
-        hasPunchTimes && !item.breakFormatted.isNullOrBlank() && item.breakFormatted != "0m" -> "Break: ${item.breakFormatted}"
-        hasPunchTimes -> "Verified"
-        isLeave -> "Paid Leave"
-        isAbsent -> "Unpaid"
-        isHoliday || isWeekend -> "Off"
-        else -> "Verified"
-    }
-
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Icon
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(iconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = iconVector,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = formattedDate,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate800
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(badgeBg)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = statusBadgeText,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = badgeTextColor
-                            )
+private fun Legend() {
+    val c = SkyTheme.colors
+    val rows = listOf(
+        listOf(DayKind.WORKED to "Worked", DayKind.LATE to "Late", DayKind.ABSENT to "Absent"),
+        listOf(DayKind.PAID_LEAVE to "Paid leave", DayKind.UNPAID_LEAVE to "Unpaid leave", DayKind.HALF_DAY to "Half day"),
+        listOf(DayKind.HOLIDAY to "Public holiday", DayKind.WEEK_OFF to "Week off", null to "Today", DayKind.FUTURE to "Future")
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                row.forEach { (kind, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (kind == null) {
+                            Box(Modifier.size(9.dp).border(1.5.dp, c.red, RoundedCornerShape(5.dp)))
+                        } else {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor(kind, c) ?: Color.Transparent))
                         }
+                        Text(label, style = SkyType.caption, color = c.text2)
                     }
-
-                    Text(
-                        text = timeSubtitle,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Slate400
-                    )
                 }
             }
+        }
+    }
+}
 
-            Column(horizontalAlignment = Alignment.End) {
+// ---------------------------------------------------------------------------------------------
+// Selected day
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun DayDetail(model: MonthModel, dateStr: String, today: LocalDate) {
+    val c = SkyTheme.colors
+    val date = runCatching { LocalDate.parse(dateStr) }.getOrNull() ?: return
+    val info = model.days[dateStr]
+    val kind = model.kindOn(date)
+    val record = info?.record
+    SkyCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DateBox(date, dark = true)
+            Text(date.format(DAY_TITLE), style = SkyType.sectionTitle, color = c.text, modifier = Modifier.weight(1f))
+            if (kind != DayKind.NONE) SkyStatusBadge(kind.label, badgeTone(kind))
+        }
+        val punchedIn = record?.let { punchIn(it) }
+        if (record != null && punchedIn != null) {
+            val out = punchOut(record, today)
+            DetailRow("Check-in", punchedIn)
+            DetailRow("Check-out", out ?: if (kind == DayKind.WORKING) "Still working" else "—")
+            DetailRow("Breaks", record.breakFormatted?.takeIf { it.isNotBlank() } ?: "0m")
+            DetailRow("Worked", record.hours?.takeIf { it.isNotBlank() } ?: "0h 00m")
+        } else {
+            val leave = model.leaveDays[dateStr]
+            val message = when (kind) {
+                DayKind.PAID_LEAVE -> "Approved leave · paid"
+                DayKind.UNPAID_LEAVE -> "Approved leave · loss of pay"
+                DayKind.HALF_DAY -> if (leave != null) "Approved half-day leave · ${if (leave.paid) "paid" else "loss of pay"}" else "Half day"
+                DayKind.ABSENT -> "No check-in was recorded on this day."
+                DayKind.HOLIDAY -> "Public holiday"
+                DayKind.WEEK_OFF -> "Week off"
+                DayKind.NOT_YET -> "You haven't checked in yet today."
+                DayKind.FUTURE -> "This day is still ahead."
+                else -> "Nothing recorded for this day."
+            }
+            Text(message, style = SkyType.body, color = c.text2)
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String, valueColor: Color = SkyTheme.colors.text) {
+    val c = SkyTheme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = SkyType.body, color = c.text2, modifier = Modifier.weight(1f))
+        Text(value, style = SkyType.bodyMedium, color = valueColor, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun DateBox(date: LocalDate, dark: Boolean) {
+    val c = SkyTheme.colors
+    Column(
+        Modifier
+            .size(width = 46.dp, height = 50.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (dark) c.ink else c.surface2),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+    ) {
+        Text(
+            date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH).uppercase(),
+            style = SkyType.micro,
+            color = if (dark) c.onInk else c.text2
+        )
+        Text(date.dayOfMonth.toString(), style = SkyType.sectionTitle, color = if (dark) c.onInk else c.text)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Timesheet, payslips, help
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun TimesheetCard(monthTitle: String, busy: PdfAction?, onPreview: () -> Unit, onShare: () -> Unit, onOpenExternal: () -> Unit) {
+    val c = SkyTheme.colors
+    SkyCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconCircle(SkyIcons.file, c.redSoft, c.red, size = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Monthly timesheet (PDF)", style = SkyType.cardTitle, color = c.text)
+                Text(monthTitle, style = SkyType.subtitle, color = c.text2)
+            }
+        }
+        SkyInkButton("Preview", onClick = onPreview, enabled = busy == null, loading = busy == PdfAction.PREVIEW)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkyOutlineButton(
+                "Share", onClick = onShare, modifier = Modifier.weight(1f), icon = SkyIcons.share,
+                enabled = busy == null, loading = busy == PdfAction.SHARE
+            )
+            SkyOutlineButton(
+                "Open in another app", onClick = onOpenExternal, modifier = Modifier.weight(1f),
+                enabled = busy == null, loading = busy == PdfAction.OPEN
+            )
+        }
+    }
+}
+
+@Composable
+private fun PayslipsEntry(onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    SkyCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconCircle(SkyIcons.wallet, c.ink, c.onInk, size = 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Payslips", style = SkyType.cardTitle, color = c.text)
+                Text("Issued when payroll for a month is locked", style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal), color = c.text2)
+            }
+            SkyIcon(SkyIcons.chevRight, c.text2, size = 18.dp)
+        }
+    }
+}
+
+@Composable
+internal fun SomethingWrongCard(modifier: Modifier = Modifier, bordered: Boolean = true) {
+    val c = SkyTheme.colors
+    SkyCard(modifier = modifier, padding = androidx.compose.foundation.layout.PaddingValues(14.dp), border = bordered) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconCircle(SkyIcons.info, c.surface2, c.text)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Something wrong?", style = SkyType.button14, color = c.text)
                 Text(
-                    text = hoursRightText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isLeave || isAbsent) Rose700 else Slate800
-                )
-                Text(
-                    text = otSubtitle,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isLeave || isAbsent) Slate400 else if (isHoliday || isWeekend) Slate400 else Emerald600
+                    "Tell your administrator before the month is locked.",
+                    style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal),
+                    color = c.text2
                 )
             }
         }
     }
 }
 
-private data class Tuple6<A, B, C, D, E, F>(
-    val a: A,
-    val b: B,
-    val c: C,
-    val d: D,
-    val e: E,
-    val f: F
-)
+// ---------------------------------------------------------------------------------------------
+// Daily log
+// ---------------------------------------------------------------------------------------------
+
+private val LOG_FILTERS = listOf("All", "Present", "Late", "Absent", "Leave", "Holidays & week offs")
+
+private fun matchesFilter(kind: DayKind, filter: Int) = when (filter) {
+    1 -> kind.isPresent
+    2 -> kind == DayKind.LATE
+    3 -> kind == DayKind.ABSENT
+    4 -> kind.isLeave || (kind == DayKind.HALF_DAY)
+    5 -> kind == DayKind.HOLIDAY || kind == DayKind.WEEK_OFF
+    else -> true
+}
+
+@Composable
+private fun DailyLog(model: MonthModel, today: LocalDate, filter: Int, onFilter: (Int) -> Unit) {
+    val c = SkyTheme.colors
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LOG_FILTERS.forEachIndexed { i, label ->
+            val active = i == filter
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (active) c.ink else c.surface)
+                    .then(if (active) Modifier else Modifier.border(1.dp, c.border, CircleShape))
+                    .clickable(role = Role.Tab) { onFilter(i) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text(label, style = SkyType.bodyMedium, color = if (active) c.onInk else c.text)
+            }
+        }
+    }
+    val items = model.days.values
+        .filter { matchesFilter(it.kind, filter) }
+        .sortedByDescending { it.date }
+    if (items.isEmpty()) {
+        SkyCard {
+            Text(
+                "No days match this filter.",
+                style = SkyType.body,
+                color = c.text2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            )
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { LogCard(it, model.leaveDays[it.date.toString()], today) }
+        }
+    }
+}
+
+@Composable
+private fun LogCard(info: DayInfo, leave: LeaveDay?, today: LocalDate) {
+    val c = SkyTheme.colors
+    val record = info.record
+    val inTime = record?.let { punchIn(it) }
+    val punched = record != null && inTime != null
+    val title = when {
+        record != null && inTime != null -> {
+            val out = punchOut(record, today)
+            "$inTime – ${out ?: if (info.kind == DayKind.WORKING) "now" else "—"}"
+        }
+        info.kind == DayKind.HALF_DAY && leave != null -> "Half-day leave"
+        else -> info.kind.label
+    }
+    val subtitle = when {
+        record != null && punched -> "Breaks ${record.breakFormatted?.takeIf { it.isNotBlank() } ?: "0m"} · Worked ${record.hours?.takeIf { it.isNotBlank() } ?: "0h 00m"}"
+        info.kind.isLeave || info.kind == DayKind.HALF_DAY -> if (leave?.paid == false) "Loss of pay" else "Approved leave"
+        info.kind == DayKind.ABSENT -> "No check-in recorded"
+        info.kind == DayKind.NOT_YET -> "Not checked in yet"
+        else -> "No work expected"
+    }
+    SkyCard(padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DateBox(info.date, dark = info.date == today)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = SkyType.sectionTitle.copy(fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = SkyType.caption, color = c.text2)
+            }
+            if (info.kind != DayKind.NONE) SkyStatusBadge(info.kind.label, badgeTone(info.kind))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Formatting
+// ---------------------------------------------------------------------------------------------
+
+/** Check-in time in the phone's time zone, or null when there was no check-in */
+private fun punchIn(item: MonthlyAttendanceDto): String? =
+    formatPunch(item.rawCheckIn?.takeIf { it.isNotBlank() } ?: item.login?.takeIf { it.isNotBlank() })
+
+/** Check-out time; past days without one end at 6:00 PM, as the server records them */
+private fun punchOut(item: MonthlyAttendanceDto, today: LocalDate): String? {
+    val raw = item.rawCheckOut?.takeIf { it.isNotBlank() } ?: item.logout?.takeIf { it.isNotBlank() }
+    if (raw != null) return formatPunch(raw)
+    val date = runCatching { LocalDate.parse(item.date.take(10)) }.getOrNull()
+    return if (date != null && date.isBefore(today)) "6:00 PM" else null
+}
+
+private fun formatPunch(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val t = raw.trim()
+    Regex("""^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$""").find(t)?.let { m ->
+        return "${m.groupValues[1].toInt()}:${m.groupValues[2]} ${m.groupValues[3].uppercase()}"
+    }
+    Regex("""^(\d{1,2}):(\d{2})$""").find(t)?.let { m ->
+        return runCatching { java.time.LocalTime.of(m.groupValues[1].toInt(), m.groupValues[2].toInt()).format(TIME) }.getOrDefault(t)
+    }
+    runCatching {
+        val instant = runCatching { Instant.parse(t) }.getOrElse { OffsetDateTime.parse(t).toInstant() }
+        return instant.atZone(ZoneId.systemDefault()).format(TIME)
+    }
+    runCatching { return LocalDateTime.parse(t.take(19)).format(TIME) }
+    return t
+}
+
+/** "112h 56m", "8h", "45m" or "1:30" -> minutes */
+internal fun parseMinutes(value: String?): Int {
+    if (value.isNullOrBlank()) return 0
+    Regex("""(\d+)\s*h\s*(\d+)\s*m""").find(value)?.let { return it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+    Regex("""^(\d+):(\d{2})$""").find(value.trim())?.let { return it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+    Regex("""(\d+)\s*h""").find(value)?.let { return it.groupValues[1].toInt() * 60 }
+    Regex("""(\d+)\s*m""").find(value)?.let { return it.groupValues[1].toInt() }
+    return 0
+}
+
+private fun formatMinutes(minutes: Int) = "${minutes / 60}h ${"%02d".format(Locale.ENGLISH, minutes % 60)}m"
+
+private fun formatTarget(minutes: Int) = if (minutes % 60 == 0) "${minutes / 60}h" else formatMinutes(minutes)
+
+private fun formatDays(days: Double): String =
+    if (days % 1.0 == 0.0) days.toInt().toString() else "%.1f".format(Locale.ENGLISH, days)
