@@ -714,14 +714,17 @@ private fun TimesheetCard(monthTitle: String, busy: PdfAction?, onPreview: () ->
                 Text(monthTitle, style = SkyType.subtitle, color = c.text2)
             }
         }
-        SkyInkButton("Preview", onClick = onPreview, enabled = busy == null, loading = busy == PdfAction.PREVIEW)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SkyInkButton(
+            "Preview", onClick = onPreview, modifier = Modifier.fillMaxWidth(),
+            enabled = busy == null, loading = busy == PdfAction.PREVIEW
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SkyOutlineButton(
                 "Share", onClick = onShare, modifier = Modifier.weight(1f), icon = SkyIcons.share,
                 enabled = busy == null, loading = busy == PdfAction.SHARE
             )
             SkyOutlineButton(
-                "Open in another app", onClick = onOpenExternal, modifier = Modifier.weight(1f),
+                "Open with…", onClick = onOpenExternal, modifier = Modifier.weight(1f),
                 enabled = busy == null, loading = busy == PdfAction.OPEN
             )
         }
@@ -826,13 +829,14 @@ private fun LogCard(info: DayInfo, leave: LeaveDay?, today: LocalDate) {
             "$inTime – ${out ?: if (info.kind == DayKind.WORKING) "now" else "—"}"
         }
         info.kind == DayKind.HALF_DAY && leave != null -> "Half-day leave"
+        info.kind == DayKind.NOT_YET -> "Not checked in yet"
         else -> info.kind.label
     }
     val subtitle = when {
         record != null && punched -> "Breaks ${record.breakFormatted?.takeIf { it.isNotBlank() } ?: "0m"} · Worked ${record.hours?.takeIf { it.isNotBlank() } ?: "0h 00m"}"
         info.kind.isLeave || info.kind == DayKind.HALF_DAY -> if (leave?.paid == false) "Loss of pay" else "Approved leave"
         info.kind == DayKind.ABSENT -> "No check-in recorded"
-        info.kind == DayKind.NOT_YET -> "Not checked in yet"
+        info.kind == DayKind.NOT_YET -> "Not counted until the day is over"
         else -> "No work expected"
     }
     SkyCard(padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
@@ -842,7 +846,9 @@ private fun LogCard(info: DayInfo, leave: LeaveDay?, today: LocalDate) {
                 Text(title, style = SkyType.sectionTitle.copy(fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = SkyType.caption, color = c.text2)
             }
-            if (info.kind != DayKind.NONE) SkyStatusBadge(info.kind.label, badgeTone(info.kind))
+            if (info.kind != DayKind.NONE) {
+                SkyStatusBadge(if (info.kind == DayKind.NOT_YET) "Today" else info.kind.label, badgeTone(info.kind))
+            }
         }
     }
 }

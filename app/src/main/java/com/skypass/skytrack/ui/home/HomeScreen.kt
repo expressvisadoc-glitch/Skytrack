@@ -239,7 +239,12 @@ fun HomeScreen(
                             workingDays = s.workingDays,
                             late = overview.lateDays,
                             leave = s.leaveDays ?: 0,
-                            absent = s.absentDays,
+                            // The server counts today as absent until a check-in arrives; today isn't over yet
+                            absent = (s.absentDays - if (overview.week.any { d ->
+                                d.date.take(10) == com.skypass.skytrack.util.AttendanceDates.today() &&
+                                    d.status.equals("absent", ignoreCase = true) &&
+                                    d.login.isNullOrBlank() && d.rawCheckIn.isNullOrBlank()
+                            } && attendance?.login.isNullOrBlank()) 1 else 0).coerceAtLeast(0),
                             onClick = onOpenMonthlyStatistics
                         )
                     }
@@ -507,9 +512,12 @@ private fun WeekDayRow(day: MonthlyAttendanceDto, todayLive: AttendanceDto?, wor
     val c = SkyTheme.colors
     val date = runCatching { LocalDate.parse(day.date.take(10)) }.getOrNull()
     val isToday = todayLive != null
-    val status = day.status.lowercase()
     val checkIn = todayLive?.login ?: day.login ?: day.rawCheckIn
     val checkOut = todayLive?.logout ?: day.logout ?: day.rawCheckOut
+    // Today without a check-in is not an absence yet
+    val status = day.status.lowercase().let {
+        if (it == "absent" && checkIn.isNullOrBlank() && day.date.take(10) == com.skypass.skytrack.util.AttendanceDates.today()) "today" else it
+    }
     val title = when {
         !checkIn.isNullOrBlank() && !checkOut.isNullOrBlank() -> "${displayTime(checkIn)} – ${displayTime(checkOut)}"
         !checkIn.isNullOrBlank() && isToday -> "${displayTime(checkIn)} – now"
@@ -518,6 +526,7 @@ private fun WeekDayRow(day: MonthlyAttendanceDto, todayLive: AttendanceDto?, wor
         status == "holiday" -> "Holiday"
         status == "weekend" -> "Week off"
         status == "absent" -> "No check-in"
+        status == "today" -> "Not checked in yet"
         else -> "—"
     }
     val subtitle = when {
@@ -531,6 +540,7 @@ private fun WeekDayRow(day: MonthlyAttendanceDto, todayLive: AttendanceDto?, wor
         status == "late" -> "Late" to BadgeTone.WARNING
         status == "present" -> "On time" to BadgeTone.SUCCESS
         status == "absent" -> "Absent" to BadgeTone.DANGER
+        status == "today" -> "Today" to BadgeTone.NEUTRAL
         status == "leave" -> "Leave" to BadgeTone.NEUTRAL
         status == "holiday" -> "Holiday" to BadgeTone.NEUTRAL
         status == "weekend" -> "Week off" to BadgeTone.NEUTRAL

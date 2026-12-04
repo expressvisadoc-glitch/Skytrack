@@ -298,7 +298,7 @@ fun ProfileScreen(
             IdentityCard(
                 name = session.name,
                 employeeId = session.employeeId,
-                role = session.role,
+                role = session.role.replaceFirstChar { it.titlecase(Locale.ENGLISH) },
                 photoUrl = currentPhotoUrl,
                 isUpdatingPhoto = profileUiState.isUpdatingPhoto,
                 onChangePhoto = { showPhotoSourceSheet = true }
@@ -506,7 +506,7 @@ private fun EmploymentDetails(session: Session, state: ProfileUiState) {
     SkyCard(verticalSpacing = 14.dp) {
         Text("Employment details", style = SkyType.sectionTitle, color = c.text)
         SkyInfoRow(SkyIcons.users, "Department", state.department.ifBlank { session.departmentName.ifBlank { "—" } })
-        if (session.role.isNotBlank()) SkyInfoRow(SkyIcons.briefcase, "Designation", session.role)
+        if (session.role.isNotBlank()) SkyInfoRow(SkyIcons.briefcase, "Designation", session.role.replaceFirstChar { it.titlecase(Locale.ENGLISH) })
         SkyInfoRow(SkyIcons.clock, "Work shift", shift.ifBlank { "—" })
         SkyInfoRow(SkyIcons.user, "Reporting manager", state.reportingManager.ifBlank { session.managerName.ifBlank { "Not assigned" } })
         if (joined != null) SkyInfoRow(SkyIcons.calendar, "Joining date", joined)
@@ -559,7 +559,7 @@ private fun LinkRow(@DrawableRes icon: Int, title: String, subtitle: String?, on
 private fun SignOutButton(onClick: () -> Unit) {
     val c = SkyTheme.colors
     val error = if (c.isDark) Color(0xFFEF5350) else Color(0xFFC62828)
-    SkyOutlineButton("Sign out", onClick = onClick, icon = SkyIcons.logout, height = 54.dp, textColor = error)
+    SkyOutlineButton("Sign out", onClick = onClick, modifier = Modifier.fillMaxWidth(), icon = SkyIcons.logout, height = 54.dp, textColor = error)
 }
 
 @Composable

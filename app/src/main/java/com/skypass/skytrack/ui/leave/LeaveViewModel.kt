@@ -16,6 +16,7 @@ import com.skypass.skytrack.data.remote.PublicHoliday
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 data class LeaveUiState(
@@ -59,13 +60,14 @@ class LeaveViewModel @Inject constructor(
                 }
             }
 
-            val holidaysResult = repository.publicHolidays(session.token)
-            val holidays = holidaysResult.getOrNull()
+            // Independent requests: run them together instead of one after another
+            val holidaysCall = async { repository.publicHolidays(session.token) }
+            val balanceCall = async { repository.balance(session.token) }
+            val historyCall = async { repository.history(session.token) }
+            val holidays = holidaysCall.await().getOrNull()
+            val balanceData = balanceCall.await().getOrNull()
 
-            val balanceResult = repository.balance(session.token)
-            val balanceData = balanceResult.getOrNull()
-
-            repository.history(session.token)
+            historyCall.await()
                 .onSuccess { leaves ->
                     _state.value = _state.value.copy(
                         leaves = leaves,

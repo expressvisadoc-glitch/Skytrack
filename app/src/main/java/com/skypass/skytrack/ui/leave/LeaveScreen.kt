@@ -401,18 +401,20 @@ private fun BalanceCard(kind: LeaveKind, item: LeaveBalanceItemDto?, highlight: 
             IconCircle(kind.icon, if (highlight) c.redSoft else c.surface2, if (highlight) c.red else c.text, size = 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(kind.label, style = SkyType.sectionTitle, color = c.text)
-                Text("${formatDays(used)} of ${formatDays(total)} used", style = SkyType.subtitle, color = c.text2)
+                Text(if (item == null) "Loading…" else "${formatDays(used)} of ${formatDays(total)} used", style = SkyType.subtitle, color = c.text2)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(formatDays(left), style = SkyType.screenTitle, color = if (highlight) c.red else c.text)
+                Text(if (item == null) "—" else formatDays(left), style = SkyType.screenTitle, color = if (highlight) c.red else c.text)
                 Text("left", style = SkyType.caption, color = c.text2, modifier = Modifier.padding(bottom = 5.dp))
             }
         }
         SkyProgressBar(if (total > 0f) used / total else 0f)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MiniStat("Total", formatDays(total), Modifier.weight(1f))
-            MiniStat("Used", formatDays(used), Modifier.weight(1f))
-            MiniStat("Available", formatDays(left), Modifier.weight(1f), valueColor = if (highlight) c.red else c.text)
+            // Until the balance arrives show dashes, not zeros that read as real numbers
+            val shown = { v: Float -> if (item == null) "—" else formatDays(v) }
+            MiniStat("Total", shown(total), Modifier.weight(1f))
+            MiniStat("Used", shown(used), Modifier.weight(1f))
+            MiniStat("Available", shown(left), Modifier.weight(1f), valueColor = if (highlight) c.red else c.text)
         }
     }
 }

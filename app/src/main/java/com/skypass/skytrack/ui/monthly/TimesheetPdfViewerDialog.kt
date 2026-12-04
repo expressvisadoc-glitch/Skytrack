@@ -110,8 +110,18 @@ fun TimesheetPdfViewerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
+        // Edge-to-edge dialog window: keep status/nav bar icons readable on the themed background
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window, dialogView).apply {
+                    isAppearanceLightStatusBars = !c.isDark
+                    isAppearanceLightNavigationBars = !c.isDark
+                }
+            }
+        }
         Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
             SkyTopBar(
                 title = if (isPayslip) documentLabel else "Monthly timesheet",
@@ -173,7 +183,7 @@ fun TimesheetPdfViewerDialog(
                 } else {
                     SkyPrimaryButton("Share", onClick = share, modifier = Modifier.weight(1f), icon = SkyIcons.share)
                     SkyOutlineButton(
-                        "Open in another app",
+                        "Open with…",
                         onClick = { openPdfInExternalViewer(context, pdfFile) },
                         modifier = Modifier.weight(1f),
                         height = 52.dp

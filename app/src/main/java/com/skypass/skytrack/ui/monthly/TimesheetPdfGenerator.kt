@@ -445,7 +445,14 @@ object TimesheetPdfGenerator {
             textSize = 8.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
-        canvas.drawText("ID: $empId   •   Role: $role   •   Dept: $dept", MARGIN_LEFT + 14f, y + 33f, paintText)
+        // Kept left of the divider at +180 so a long department can't run into the metric columns
+        val idLine = "ID: $empId   •   Role: $role   •   Dept: $dept"
+        val idMax = 160f
+        val idText = if (paintText.measureText(idLine) <= idMax) idLine else {
+            val n = paintText.breakText(idLine, true, idMax - paintText.measureText("…"), null)
+            idLine.take(n).trimEnd() + "…"
+        }
+        canvas.drawText(idText, MARGIN_LEFT + 14f, y + 33f, paintText)
         canvas.drawText("Period: $monthTitle", MARGIN_LEFT + 14f, y + 47f, paintText)
 
         // Divider in card
@@ -567,7 +574,9 @@ object TimesheetPdfGenerator {
         val isSick = !hasPunch && statusLower.contains("sick")
         val isCasual = !hasPunch && statusLower.contains("casual")
         val isLeave = !hasPunch && (isSick || isCasual || statusLower.contains("leave"))
-        val isAbsent = !hasPunch && statusLower.contains("absent")
+        // Today without a punch isn't an absence yet: the day isn't over
+        val isTodayPending = !hasPunch && item.date.take(10) == com.skypass.skytrack.util.AttendanceDates.today()
+        val isAbsent = !hasPunch && !isTodayPending && statusLower.contains("absent")
         val isIncomplete = statusLower.contains("incomplete")
 
         // Format Date (e.g. "01 Feb (Sun)")
@@ -580,17 +589,18 @@ object TimesheetPdfGenerator {
             isCasual -> Triple("Casual Leave", COLOR_ROSE_600, COLOR_ROSE_50)
             isLeave -> Triple("Leave", COLOR_ROSE_600, COLOR_ROSE_50)
             isAbsent -> Triple("Absent", COLOR_ROSE_600, COLOR_ROSE_50)
+            isTodayPending -> Triple("Not checked in", COLOR_SLATE_600, COLOR_SLATE_100)
             isIncomplete -> Triple("Incomplete", COLOR_SLATE_600, COLOR_SLATE_100)
             else -> Triple(item.status.ifBlank { "Present" }, COLOR_SLATE_700, COLOR_SLATE_100)
         }
 
         // Check In and Check Out times
-        val checkIn = if (!hasPunch && (isLeave || isAbsent)) "—" else item.login?.ifBlank { "—" } ?: "—"
-        val checkOut = if (!hasPunch && (isLeave || isAbsent)) "—" else item.logout?.ifBlank { if (hasPunch) "06:00 PM" else "—" } ?: if (hasPunch) "06:00 PM" else "—"
+        val checkIn = if (!hasPunch && (isLeave || isAbsent || isTodayPending)) "—" else item.login?.ifBlank { "—" } ?: "—"
+        val checkOut = if (!hasPunch && (isLeave || isAbsent || isTodayPending)) "—" else item.logout?.ifBlank { if (hasPunch) "06:00 PM" else "—" } ?: if (hasPunch) "06:00 PM" else "—"
 
         // Break Hours
         val breakHours = when {
-            !hasPunch && (isLeave || isAbsent) -> "—"
+            !hasPunch && (isLeave || isAbsent || isTodayPending) -> "—"
             item.breakMinutes != null && item.breakMinutes > 0 -> {
                 val h = item.breakMinutes / 60
                 val m = item.breakMinutes % 60
@@ -602,7 +612,7 @@ object TimesheetPdfGenerator {
 
         // Active Hours
         val activeHours = when {
-            !hasPunch && (isLeave || isAbsent) -> "—"
+            !hasPunch && (isLeave || isAbsent || isTodayPending) -> "—"
             item.workedMinutes != null && item.workedMinutes > 0 -> {
                 val h = item.workedMinutes / 60
                 val m = item.workedMinutes % 60

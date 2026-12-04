@@ -248,7 +248,7 @@ class ProfileViewModel @Inject constructor(
                     val casualLeft = b.casual?.balance ?: 0f
                     val sickLeft = b.sick?.balance ?: 0f
                     val totalLeft = casualLeft + sickLeft
-                    finalLeaveQuota = "${totalLeft.toInt()} Days"
+                    finalLeaveQuota = formatDayCount(totalLeft.toDouble())
                 } else {
                     val historyResult = leaveRepository.history(session.token)
                     historyResult.onSuccess { leaves ->
@@ -257,7 +257,7 @@ class ProfileViewModel @Inject constructor(
                             .sumOf { (it.leaveDays ?: 1).toDouble() }
                         val annualQuota = 18.0
                         val remaining = maxOf(0.0, annualQuota - approvedDays)
-                        finalLeaveQuota = "${remaining.toInt()} Days"
+                        finalLeaveQuota = formatDayCount(remaining)
                     }
                 }
             } catch (_: Exception) {
@@ -341,4 +341,10 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** "1 day", "0.5 days", "3 days": keeps half days instead of truncating them */
+internal fun formatDayCount(days: Double): String {
+    val n = if (days % 1.0 == 0.0) days.toLong().toString() else String.format(java.util.Locale.ENGLISH, "%.1f", days)
+    return if (days == 1.0) "$n day" else "$n days"
 }

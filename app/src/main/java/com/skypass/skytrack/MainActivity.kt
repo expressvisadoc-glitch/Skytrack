@@ -50,6 +50,10 @@ import com.skypass.skytrack.data.sync.OfflineSyncManager
 import com.skypass.skytrack.ui.components.OfflineBanner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.Alignment
 import dagger.hilt.android.AndroidEntryPoint
 import com.skypass.skytrack.data.auth.BiometricAuth
@@ -409,6 +413,14 @@ class MainActivity : FragmentActivity() {
                         }
 
                         if (!showSplash && session != null) {
+                            // Opaque strip under the status bar so scrolled content doesn't run behind the clock and icons
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                                    .background(com.skypass.skytrack.ui.theme.SkyTheme.colors.bg)
+                            )
                             OfflineBanner(
                                 isOffline = isOffline,
                                 isSyncing = isSyncing,
