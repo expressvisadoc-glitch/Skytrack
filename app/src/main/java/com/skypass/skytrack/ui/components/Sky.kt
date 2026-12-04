@@ -25,8 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -580,5 +582,29 @@ fun SkyDialogCard(modifier: Modifier = Modifier, content: @Composable ColumnScop
         border = BorderStroke(1.dp, SkyTheme.colors.border)
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    }
+}
+
+/** 48 x 28 switch from the design: red track when on, grey when off, white thumb */
+@Composable
+fun SkyToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val c = SkyTheme.colors
+    val offset by androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 2.dp, label = "toggle")
+    Box(
+        modifier = modifier
+            .size(width = 48.dp, height = 28.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(CircleShape)
+            .background(if (checked) c.red else if (c.isDark) c.surface2 else c.border)
+            .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
+    ) {
+        Box(
+            Modifier
+                .padding(start = offset, top = 2.dp)
+                .size(24.dp)
+                .shadow(2.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Color.White)
+        )
     }
 }

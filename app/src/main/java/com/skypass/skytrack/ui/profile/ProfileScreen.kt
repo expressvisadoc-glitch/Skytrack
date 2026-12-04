@@ -1,147 +1,91 @@
 package com.skypass.skytrack.ui.profile
 
-import com.skypass.skytrack.ui.components.GlassSurface
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.skypass.skytrack.data.notifications.PushNotifier
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.widget.Toast
-import com.skypass.skytrack.data.auth.BiometricAuth
-import com.skypass.skytrack.data.auth.findFragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.collectAsState
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Apartment
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.skypass.skytrack.util.ImageCompressor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.skypass.skytrack.BuildConfig
+import com.skypass.skytrack.data.auth.BiometricAuth
+import com.skypass.skytrack.data.auth.findFragmentActivity
 import com.skypass.skytrack.data.local.Session
+import com.skypass.skytrack.data.notifications.PushNotifier
+import com.skypass.skytrack.ui.components.HeroBadge
+import com.skypass.skytrack.ui.components.HeroCard
+import com.skypass.skytrack.ui.components.HeroGlassButton
+import com.skypass.skytrack.ui.components.IconCircle
+import com.skypass.skytrack.ui.components.SkyAvatar
+import com.skypass.skytrack.ui.components.SkyBottomSheet
+import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyDivider
+import com.skypass.skytrack.ui.components.SkyIcon
+import com.skypass.skytrack.ui.components.SkyIcons
+import com.skypass.skytrack.ui.components.SkyInfoRow
+import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyScreenTitle
+import com.skypass.skytrack.ui.components.SkyToggle
 import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
+import com.skypass.skytrack.ui.components.SkyTrackDialog
 import com.skypass.skytrack.ui.components.SkyTrackNavTab
-import kotlinx.coroutines.Dispatchers
+import com.skypass.skytrack.ui.components.SoftPanel
+import com.skypass.skytrack.ui.components.StatRow
+import com.skypass.skytrack.ui.components.StatTile
+import com.skypass.skytrack.ui.home.ShiftInfo
+import com.skypass.skytrack.ui.theme.HeroColors
+import com.skypass.skytrack.ui.theme.SkyTheme
+import com.skypass.skytrack.ui.theme.SkyType
+import com.skypass.skytrack.util.ImageCompressor
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-// Palette matching Tailwind Stitch Configuration
-private val BgSurface = Color(0xFFFAF9FD)
-private val CardBg = Color(0xFFFFFFFF)
-private val BrandRed = Color(0xFFA20513)
-private val BrandCrimson = Color(0xFFC62828)
-private val LightRed = Color(0xFFFFE0DD)
-private val RedBg50 = Color(0xFFFEF2F2)
-private val RedBorderDashed = Color(0xFFFCA5A5)
-
-private val Slate900 = Color(0xFF0F172A)
-private val Slate800 = Color(0xFF1E293B)
-private val Slate700 = Color(0xFF334155)
-private val Slate600 = Color(0xFF475569)
-private val Slate500 = Color(0xFF64748B)
-private val Slate400 = Color(0xFF94A3B8)
-private val Slate300 = Color(0xFFCBD5E1)
-private val Slate200 = Color(0xFFE2E8F0)
-private val Slate100 = Color(0xFFF1F5F9)
-private val Slate50 = Color(0xFFF8FAFC)
-
-private val Emerald500 = Color(0xFF10B981)
-private val Emerald50 = Color(0xFFECFDF5)
-private val Emerald100 = Color(0xFFD1FAE5)
-private val Emerald600 = Color(0xFF059669)
-private val Emerald700 = Color(0xFF047857)
-
-private val Purple50 = Color(0xFFFAF5FF)
-private val Purple600 = Color(0xFF9333EA)
 
 @Composable
 fun ProfileScreen(
@@ -276,43 +220,9 @@ fun ProfileScreen(
 
     // Active photo URL from live UI state or session fallback
     val currentPhotoUrl = profileUiState.profilePhotoUrl.ifBlank { session.profilePhotoUrl }
-    var loadedAvatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-
-    // Asynchronously load the compressed avatar from DB / DataStore (base64 or remote URL)
-    LaunchedEffect(currentPhotoUrl) {
-        if (currentPhotoUrl.isBlank()) {
-            loadedAvatarBitmap = null
-            return@LaunchedEffect
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                if (currentPhotoUrl.startsWith("data:image/") || (!currentPhotoUrl.startsWith("http://") && !currentPhotoUrl.startsWith("https://"))) {
-                    val bmp = ImageCompressor.decodeBase64ToBitmap(currentPhotoUrl)
-                    if (bmp != null) {
-                        loadedAvatarBitmap = bmp.asImageBitmap()
-                    } else {
-                        loadedAvatarBitmap = null
-                    }
-                } else {
-                    val url = URL(currentPhotoUrl)
-                    val conn = url.openConnection() as HttpURLConnection
-                    conn.connectTimeout = 5000
-                    conn.readTimeout = 5000
-                    conn.doInput = true
-                    conn.connect()
-                    val stream = conn.inputStream
-                    val bmp = BitmapFactory.decodeStream(stream)
-                    if (bmp != null) {
-                        loadedAvatarBitmap = bmp.asImageBitmap()
-                    } else {
-                        loadedAvatarBitmap = null
-                    }
-                }
-            } catch (_: Exception) {
-                loadedAvatarBitmap = null
-            }
-        }
-    }
+    var showSignOut by remember { mutableStateOf(false) }
+    var showHelp by remember { mutableStateOf(false) }
+    val c = SkyTheme.colors
 
     // Camera launcher
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -370,1131 +280,323 @@ fun ProfileScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(com.skypass.skytrack.ui.components.Glass.PageColor)
-    ) {
-        com.skypass.skytrack.ui.components.GlassBackdrop(Modifier.matchParentSize())
+    Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 20.dp)
-                .padding(bottom = 96.dp)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 100.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Clean Top Bar Header
-            ProfileTopHeader()
+            SkyScreenTitle("Profile")
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Circular Profile Hero Section
-            ProfileHeroSection(
-                name = session.name.ifBlank { "" },
-                employeeId = session.employeeId.ifBlank { "" },
-                role = session.role.ifBlank { "" },
-                avatarBitmap = loadedAvatarBitmap,
+            IdentityCard(
+                name = session.name,
+                employeeId = session.employeeId,
+                role = session.role,
+                photoUrl = currentPhotoUrl,
                 isUpdatingPhoto = profileUiState.isUpdatingPhoto,
-                onEditPhotoClick = {
-                    showPhotoSourceSheet = true
+                onChangePhoto = { showPhotoSourceSheet = true }
+            )
+
+            SoftPanel("This month") {
+                StatRow {
+                    StatTile("Attendance rate", profileUiState.attendancePercent, Modifier.weight(1f), SkyIcons.chart)
+                    StatTile("Leave available", profileUiState.leaveQuota.lowercase(Locale.ENGLISH), Modifier.weight(1f), SkyIcons.umbrella)
                 }
+                StatRow {
+                    StatTile("Overtime this year", profileUiState.overtimeWork, Modifier.weight(1f), SkyIcons.timer)
+                }
+            }
+
+            EmploymentDetails(session, profileUiState)
+
+            SkyCard(verticalSpacing = 4.dp) {
+                Text("Settings", style = SkyType.sectionTitle, color = c.text)
+                SettingRow(
+                    icon = SkyIcons.bell,
+                    title = "Notifications",
+                    subtitle = "Shift reminders, late marks, leave and payslip updates.",
+                    checked = punchInAlertsEnabled,
+                    onToggle = { onTogglePunchInAlerts() }
+                )
+                if (biometricAvailability != BiometricAuth.Availability.UNAVAILABLE) {
+                    SkyDivider()
+                    SettingRow(
+                        icon = SkyIcons.finger,
+                        title = "Fingerprint sign-in",
+                        subtitle = if (biometricAvailability == BiometricAuth.Availability.NOT_ENROLLED)
+                            "Add a fingerprint in your phone's settings first."
+                        else "Sign in without your password.",
+                        checked = biometricEnabled,
+                        onToggle = { onToggleBiometric() }
+                    )
+                }
+            }
+
+            SkyCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalSpacing = 0.dp) {
+                LinkRow(SkyIcons.lock, "Change password", null, onChangePasswordClick)
+                SkyDivider()
+                LinkRow(SkyIcons.help, "Help", "How to reach your administrator") { showHelp = true }
+            }
+
+            SignOutButton { showSignOut = true }
+
+            Text(
+                "To change your details, contact your administrator.",
+                style = SkyType.caption,
+                color = c.text2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Trio Metric Cards (Attendance, Leave Quota, YTD Overtime)
-            TrioMetricsSection(
-                attendancePercent = profileUiState.attendancePercent,
-                leaveQuota = profileUiState.leaveQuota,
-                overtimeWork = profileUiState.overtimeWork
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Employment Details Card
-            EmploymentDetailsCard(
-                reportingManager = profileUiState.reportingManager,
-                department = profileUiState.department,
-                workShift = profileUiState.workShift
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Preferences & Settings List Card
-            PreferencesCard(
-                punchInAlertsEnabled = punchInAlertsEnabled,
-                onTogglePunchInAlerts = onTogglePunchInAlerts,
-                biometricAvailability = biometricAvailability,
-                biometricEnabled = biometricEnabled,
-                onToggleBiometric = onToggleBiometric,
-                onChangePasswordClick = onChangePasswordClick
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Primary Action: Sign Out & Version Footer
-            SignOutSection(
-                onLogout = onLogout,
-                onCheckForUpdates = {
-                    viewModel.checkForUpdatesManual { _, msg ->
-                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+            Text(
+                "SkyTrack · Version ${BuildConfig.VERSION_NAME} · Check for updates",
+                style = SkyType.caption,
+                color = c.text3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) {
+                        viewModel.checkForUpdatesManual { _, msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
                     }
-                }
+                    .padding(vertical = 6.dp)
             )
         }
 
-        // Floating Bottom Navigation Dock (Active on PROFILE)
         SkyTrackBottomNavigationDock(
             currentTab = SkyTrackNavTab.PROFILE,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
+            modifier = Modifier.align(Alignment.BottomCenter),
             onHomeClick = onNavigateHome,
             onLeavesClick = onNavigateLeaves,
             onAnalyticsClick = onNavigateStatistics,
-            onProfileClick = { /* Already on Profile */ }
+            onProfileClick = { }
         )
-
-        // Change Profile Photo Bottom Sheet Modal
-        AnimatedVisibility(
-            visible = showPhotoSourceSheet,
-            enter = fadeIn(tween(180)),
-            exit = fadeOut(tween(180))
-        ) {
-            ChangeProfilePhotoBottomSheet(
-                onDismiss = { showPhotoSourceSheet = false },
-                onCameraClick = {
-                    val hasCamPermission = ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                    if (hasCamPermission) {
-                        cameraLauncher.launch(null)
-                    } else {
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                },
-                onGalleryClick = {
-                    galleryLauncher.launch("image/*")
-                },
-                onRemovePhotoClick = {
-                    showPhotoSourceSheet = false
-                    viewModel.removeProfilePhoto(
-                        session = session,
-                        onSuccess = {
-                            Toast.makeText(context, "Profile photo removed", Toast.LENGTH_SHORT).show()
-                        },
-                        onError = { err ->
-                            Toast.makeText(context, "Failed to remove photo: $err", Toast.LENGTH_SHORT).show()
-                        }
-                    )
-                }
-            )
-        }
     }
-}
 
-// -------------------------------------------------------------
-// CHANGE PROFILE PHOTO BOTTOM SHEET MODAL
-// -------------------------------------------------------------
-@Composable
-private fun ChangeProfilePhotoBottomSheet(
-    onDismiss: () -> Unit,
-    onCameraClick: () -> Unit,
-    onGalleryClick: () -> Unit,
-    onRemovePhotoClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Slate900.copy(alpha = 0.5f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss
-            ),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 412.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = { /* prevent dismiss when clicking content */ }
-                ),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = CardBg,
-            shadowElevation = 24.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
-                    .padding(bottom = 16.dp)
-            ) {
-                // Drag Bar Handle
-                Box(
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(Slate300)
-                        .align(Alignment.CenterHorizontally)
+    if (showPhotoSourceSheet) {
+        ChangePhotoSheet(
+            hasPhoto = currentPhotoUrl.isNotBlank(),
+            onDismiss = { showPhotoSourceSheet = false },
+            onCamera = {
+                val hasCamPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                if (hasCamPermission) cameraLauncher.launch(null) else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            },
+            onGallery = { galleryLauncher.launch("image/*") },
+            onRemove = {
+                showPhotoSourceSheet = false
+                viewModel.removeProfilePhoto(
+                    session = session,
+                    onSuccess = { Toast.makeText(context, "Profile photo removed", Toast.LENGTH_SHORT).show() },
+                    onError = { err -> Toast.makeText(context, "Failed to remove photo: $err", Toast.LENGTH_SHORT).show() }
                 )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Sheet Header: Title & Close Button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Change Profile Photo",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate900,
-                            letterSpacing = (-0.3).sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Choose a source to update your employee photo",
-                            fontSize = 12.sp,
-                            color = Slate500
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Slate100)
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close modal",
-                            tint = Slate500,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Source Options List
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Option 1: Camera
-                    PhotoSourceOptionItem(
-                        icon = Icons.Rounded.PhotoCamera,
-                        title = "Camera",
-                        subtitle = "Take a new photo with your camera",
-                        isDestructive = false,
-                        isDashed = false,
-                        onClick = onCameraClick
-                    )
-
-                    // Option 2: Choose from Gallery
-                    PhotoSourceOptionItem(
-                        icon = Icons.Rounded.Image,
-                        title = "Choose from Gallery",
-                        subtitle = "Select an image from device library",
-                        isDestructive = false,
-                        isDashed = false,
-                        onClick = onGalleryClick
-                    )
-
-                    // Option 3: Remove Current Photo
-                    PhotoSourceOptionItem(
-                        icon = Icons.Rounded.Delete,
-                        title = "Remove Current Photo",
-                        subtitle = "Revert to default employee initials",
-                        isDestructive = true,
-                        isDashed = true,
-                        onClick = onRemovePhotoClick
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Cancel Button
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onDismiss),
-                    shape = RoundedCornerShape(12.dp),
-                    color = Slate100
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Slate700
-                        )
-                    }
-                }
             }
-        }
+        )
     }
-}
 
-@Composable
-private fun PhotoSourceOptionItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    isDestructive: Boolean,
-    isDashed: Boolean,
-    onClick: () -> Unit
-) {
-    val titleColor = if (isDestructive) BrandCrimson else Slate800
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(CardBg)
-            .then(
-                if (isDashed) {
-                    Modifier.drawBehind {
-                        val stroke = Stroke(
-                            width = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                        )
-                        drawRoundRect(
-                            color = RedBorderDashed,
-                            cornerRadius = CornerRadius(16.dp.toPx()),
-                            style = stroke
-                        )
-                    }
-                } else {
-                    Modifier.border(1.dp, Slate100, RoundedCornerShape(16.dp))
-                }
-            )
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(RedBg50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = BrandCrimson,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = title,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.sp,
-                        color = Slate400
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = Slate400,
-                modifier = Modifier.size(16.dp)
-            )
-        }
+    if (showHelp) {
+        HelpSheet(managerName = profileUiState.reportingManager.ifBlank { session.managerName }, onDismiss = { showHelp = false })
     }
-}
 
-// -------------------------------------------------------------
-// TOP BAR HEADER
-// -------------------------------------------------------------
-@Composable
-private fun ProfileTopHeader() {
-    Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "MY ACCOUNT",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
-                color = Slate400
-            )
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(Emerald500)
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Employee Profile",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Slate900,
-            letterSpacing = (-0.5).sp
+    if (showSignOut) {
+        SkyTrackDialog(
+            title = "Sign out of SkyTrack?",
+            message = "You'll need your Employee ID and password to sign in again.",
+            confirmText = "Sign out",
+            dismissText = "Cancel",
+            onConfirm = {
+                showSignOut = false
+                onLogout()
+            },
+            onDismiss = { showSignOut = false }
         )
     }
 }
 
-// -------------------------------------------------------------
-// CIRCULAR PROFILE HERO SECTION
-// -------------------------------------------------------------
 @Composable
-private fun ProfileHeroSection(
+private fun IdentityCard(
     name: String,
     employeeId: String,
     role: String,
-    avatarBitmap: ImageBitmap?,
-    isUpdatingPhoto: Boolean = false,
-    onEditPhotoClick: () -> Unit
+    photoUrl: String,
+    isUpdatingPhoto: Boolean,
+    onChangePhoto: () -> Unit
 ) {
-    // Pulse animation for Active Employment status dot
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Outer Ring Avatar Container with ambient glow & floating badge
-        Box(
-            modifier = Modifier.size(96.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // Ambient Outer Glow
-            Box(
-                modifier = Modifier
-                    .size(102.dp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                LightRed.copy(alpha = 0.5f),
-                                BrandCrimson.copy(alpha = 0.15f)
-                            )
-                        ),
-                        shape = CircleShape
-                    )
-            )
-
-            // Outer Ring Container
-            GlassSurface(
-                modifier = Modifier.size(96.dp),
-                shape = CircleShape
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(3.dp)
-                        .clip(CircleShape)
-                        .background(Slate100),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isUpdatingPhoto) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(32.dp),
-                            color = BrandCrimson,
-                            strokeWidth = 3.dp
-                        )
-                    } else if (avatarBitmap != null) {
-                        Image(
-                            bitmap = avatarBitmap,
-                            contentDescription = name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        // Monogram Fallback
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFFE2E8F0), Color(0xFFCBD5E1))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = name.split(" ")
-                                    .filter { it.isNotBlank() }
-                                    .take(2)
-                                    .mapNotNull { it.firstOrNull()?.uppercase() }
-                                    .joinToString("")
-                                    .ifBlank { "ST" },
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Slate700
-                            )
-                        }
-                    }
+    val h = HeroColors
+    HeroCard(horizontalAlignment = Alignment.CenterHorizontally, verticalSpacing = 8.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 28.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            SkyAvatar(name, photoUrl, size = 88.dp, initialsStyle = SkyType.amount.copy(fontSize = 30.sp))
+            if (isUpdatingPhoto) {
+                Box(Modifier.size(88.dp).clip(CircleShape).background(Color(0x80000000)), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(28.dp), color = Color.White, strokeWidth = 2.dp)
                 }
             }
-
-            // Floating Red Edit Icon Badge Button
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .align(Alignment.BottomEnd)
-                    .shadow(elevation = 6.dp, shape = CircleShape, spotColor = BrandCrimson.copy(alpha = 0.45f))
-                    .clip(CircleShape)
-                    .border(2.dp, CardBg, CircleShape)
-                    .background(BrandCrimson)
-                    .clickable(onClick = onEditPhotoClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Edit Profile Photo",
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Name & Identity Badges
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = name,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Slate900,
-                letterSpacing = (-0.3).sp
-            )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Slate100)
-                    .border(1.dp, Slate200, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = employeeId,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    color = Slate700
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Role & Office Subtitle
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = role.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() },
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Slate500
-            )
-//            Box(
-//                modifier = Modifier
-//                    .size(4.dp)
-//                    .clip(CircleShape)
-//                    .background(Slate300)
-//            )
-//            Text(
-//                text = "Skypass Dubai HQ",
-//                fontSize = 12.sp,
-//                fontWeight = FontWeight.SemiBold,
-//                color = Slate600
-//            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Active Employment Pill Chip
-        Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(Emerald50)
-                .border(1.dp, Emerald100, CircleShape)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(Emerald500.copy(alpha = pulseAlpha))
-            )
-            Text(
-                text = "Active Employment • Confirmed",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Emerald700
-            )
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// TRIO METRIC CARDS
-// -------------------------------------------------------------
-@Composable
-private fun TrioMetricsSection(
-    attendancePercent: String,
-    leaveQuota: String,
-    overtimeWork: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Attendance Card
-        MetricItemCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Rounded.Check,
-            iconTint = Emerald600,
-            iconBg = Emerald50,
-            value = attendancePercent,
-            label = "Attendance"
-        )
-
-        // Leave Quota Card
-        MetricItemCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Rounded.CalendarMonth,
-            iconTint = BrandCrimson,
-            iconBg = RedBg50,
-            value = leaveQuota,
-            label = "Leave Quota"
-        )
-
-        // YTD Overtime Card
-        MetricItemCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Rounded.Schedule,
-            iconTint = Purple600,
-            iconBg = Purple50,
-            value = overtimeWork,
-            label = "YTD Overtime"
-        )
-    }
-}
-
-@Composable
-private fun MetricItemCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    value: String,
-    label: String
-) {
-    GlassSurface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    // Subtle dot pattern background
-                    val dotColor = Slate300.copy(alpha = 0.35f)
-                    val step = 10.dp.toPx()
-                    var x = 4.dp.toPx()
-                    while (x < size.width) {
-                        var y = 4.dp.toPx()
-                        while (y < size.height) {
-                            drawCircle(
-                                color = dotColor,
-                                radius = 1.dp.toPx(),
-                                center = Offset(x, y)
-                            )
-                            y += step
-                        }
-                        x += step
-                    }
-                }
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(iconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = iconTint,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = value,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Slate900,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                    text = label,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Slate400,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// EMPLOYMENT DETAILS CARD
-// -------------------------------------------------------------
-@Composable
-private fun EmploymentDetailsCard(
-    reportingManager: String,
-    department: String,
-    workShift: String
-) {
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "EMPLOYMENT DETAILS",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    color = Slate400
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = Slate100, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Reporting Manager
-            DetailRowItem(
-                icon = Icons.Rounded.Person,
-                label = "Reporting Manager",
-                value = reportingManager
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Department / Unit
-            DetailRowItem(
-                icon = Icons.Rounded.Apartment,
-                label = "Department / Unit",
-                value = department
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Work Shift
-            DetailRowItem(
-                icon = Icons.Rounded.Schedule,
-                label = "Work Shift",
-                value = workShift
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailRowItem(
-    icon: ImageVector,
-    label: String,
-    value: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Slate50),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Slate600,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Normal,
-                color = Slate500
-            )
         }
         Text(
-            text = value,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = Slate800
+            name.ifBlank { "Employee" },
+            style = SkyType.greetingName,
+            color = h.text,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Text(
+            listOf(employeeId, role).filter { it.isNotBlank() }.joinToString(" · "),
+            style = SkyType.subtitleMedium,
+            color = h.text2,
+            textAlign = TextAlign.Center
+        )
+        HeroBadge("Active", h.success)
+        HeroGlassButton(
+            "Change photo",
+            onClick = onChangePhoto,
+            icon = SkyIcons.camera,
+            enabled = !isUpdatingPhoto,
+            height = 36.dp,
+            modifier = Modifier.padding(top = 4.dp)
         )
     }
 }
 
-// -------------------------------------------------------------
-// PREFERENCES & SETTINGS LIST
-// -------------------------------------------------------------
 @Composable
-private fun PreferencesCard(
-    punchInAlertsEnabled: Boolean,
-    onTogglePunchInAlerts: () -> Unit,
-    biometricAvailability: BiometricAuth.Availability,
-    biometricEnabled: Boolean,
-    onToggleBiometric: () -> Unit,
-    onChangePasswordClick: () -> Unit
-) {
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+private fun EmploymentDetails(session: Session, state: ProfileUiState) {
+    val c = SkyTheme.colors
+    val shift = remember(state.workShift, session.workShiftName) {
+        val raw = session.workShiftName.ifBlank { state.workShift }
+        val info = ShiftInfo.parse(raw)
+        info.timesLabel?.let { "${info.name} · $it" } ?: raw
+    }
+    val joined = remember(session.joiningDate, session.createdAt) {
+        val raw = session.joiningDate.ifBlank { session.createdAt }.take(10)
+        runCatching { LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)) }.getOrNull()
+    }
+    SkyCard(verticalSpacing = 14.dp) {
+        Text("Employment details", style = SkyType.sectionTitle, color = c.text)
+        SkyInfoRow(SkyIcons.users, "Department", state.department.ifBlank { session.departmentName.ifBlank { "—" } })
+        if (session.role.isNotBlank()) SkyInfoRow(SkyIcons.briefcase, "Designation", session.role)
+        SkyInfoRow(SkyIcons.clock, "Work shift", shift.ifBlank { "—" })
+        SkyInfoRow(SkyIcons.user, "Reporting manager", state.reportingManager.ifBlank { session.managerName.ifBlank { "Not assigned" } })
+        if (joined != null) SkyInfoRow(SkyIcons.calendar, "Joining date", joined)
+    }
+}
+
+@Composable
+private fun SettingRow(@DrawableRes icon: Int, title: String, subtitle: String, checked: Boolean, onToggle: () -> Unit) {
+    val c = SkyTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Switch, onClick = onToggle)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        IconCircle(icon, c.surface2, c.text)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = SkyType.bodyMedium.copy(fontSize = 15.sp), color = c.text)
+            Text(subtitle, style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal), color = c.text2)
+        }
+        SkyToggle(checked = checked, onCheckedChange = { onToggle() })
+    }
+}
+
+@Composable
+private fun LinkRow(@DrawableRes icon: Int, title: String, subtitle: String?, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconCircle(icon, c.surface2, c.text)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = SkyType.bodyMedium.copy(fontSize = 15.sp), color = c.text)
+            if (subtitle != null) Text(subtitle, style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal), color = c.text2)
+        }
+        SkyIcon(SkyIcons.chevRight, c.text2, size = 18.dp)
+    }
+}
+
+@Composable
+private fun SignOutButton(onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    val error = if (c.isDark) Color(0xFFEF5350) else Color(0xFFC62828)
+    SkyOutlineButton("Sign out", onClick = onClick, icon = SkyIcons.logout, height = 54.dp, textColor = error)
+}
+
+@Composable
+private fun ChangePhotoSheet(hasPhoto: Boolean, onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit, onRemove: () -> Unit) {
+    SkyBottomSheet(onDismiss = onDismiss, title = "Change photo") {
         Column {
-            // Item 1: Punch-in Alerts with custom switch
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onTogglePunchInAlerts)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RedBg50),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Notifications,
-                            contentDescription = "Punch-in Alerts",
-                            tint = BrandCrimson,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Punch-in Alerts",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate800
-                        )
-                        Text(
-                            text = "Shift reminders, late marks and leave updates",
-                            fontSize = 10.sp,
-                            color = Slate400
-                        )
-                    }
-                }
-
-                // Custom Pill Toggle matching HTML
-                CustomPillToggle(
-                    checked = punchInAlertsEnabled,
-                    onCheckedChange = { onTogglePunchInAlerts() }
-                )
-            }
-
-            // Item 2: Fingerprint sign-in (hidden on phones without a strong biometric sensor)
-            if (biometricAvailability != BiometricAuth.Availability.UNAVAILABLE) {
-                HorizontalDivider(color = Slate100, thickness = 1.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onToggleBiometric)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(RedBg50),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Fingerprint,
-                                contentDescription = "Fingerprint Sign-in",
-                                tint = BrandCrimson,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Fingerprint Sign-in",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Slate800
-                            )
-                            Text(
-                                text = when {
-                                    biometricAvailability == BiometricAuth.Availability.NOT_ENROLLED ->
-                                        "Add a fingerprint in phone settings to use this"
-                                    biometricEnabled -> "On · sign in without your password"
-                                    else -> "Sign in with your fingerprint"
-                                },
-                                fontSize = 10.sp,
-                                color = Slate400
-                            )
-                        }
-                    }
-
-                    CustomPillToggle(
-                        checked = biometricEnabled,
-                        onCheckedChange = onToggleBiometric
-                    )
-                }
-            }
-
-            HorizontalDivider(color = Slate100, thickness = 1.dp)
-
-            // Item 3: Change Password
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onChangePasswordClick)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Slate100),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = "Change Password",
-                            tint = Slate600,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Change Password",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate800
-                        )
-                        Text(
-                            text = "Update the password you sign in with",
-                            fontSize = 10.sp,
-                            color = Slate400
-                        )
-                    }
-                }
-
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = "Open",
-                    tint = Slate400,
-                    modifier = Modifier.size(18.dp)
-                )
+            SheetOption(SkyIcons.camera, "Take a photo", onCamera)
+            SkyDivider()
+            SheetOption(SkyIcons.image, "Choose from gallery", onGallery)
+            if (hasPhoto) {
+                SkyDivider()
+                SheetOption(SkyIcons.trash, "Remove photo", onRemove)
             }
         }
     }
 }
 
 @Composable
-private fun CustomPillToggle(
-    checked: Boolean,
-    onCheckedChange: () -> Unit
-) {
-    val trackBg = if (checked) BrandCrimson else Slate300
-    Box(
-        modifier = Modifier
-            .width(36.dp)
-            .height(20.dp)
-            .clip(CircleShape)
-            .background(trackBg)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onCheckedChange
-            )
-            .padding(2.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+private fun SheetOption(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    val c = SkyTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .shadow(elevation = 2.dp, shape = CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-        )
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.surface2), contentAlignment = Alignment.Center) {
+            SkyIcon(icon, c.text)
+        }
+        Text(label, style = SkyType.bodyMedium.copy(fontSize = 15.sp), color = c.text)
     }
 }
 
-// -------------------------------------------------------------
-// SIGN OUT BUTTON & VERSION FOOTER
-// -------------------------------------------------------------
 @Composable
-private fun SignOutSection(
-    onLogout: () -> Unit,
-    onCheckForUpdates: () -> Unit = {}
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun HelpSheet(managerName: String, onDismiss: () -> Unit) {
+    val c = SkyTheme.colors
+    SkyBottomSheet(
+        onDismiss = onDismiss,
+        title = "Help",
+        subtitle = "For attendance corrections, leave or salary questions, contact your administrator."
     ) {
-        GlassSurface(
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .clickable(onClick = onLogout),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, BrandCrimson.copy(alpha = 0.3f))
+                .background(c.surface2)
+                .padding(horizontal = 14.dp, vertical = 4.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(RedBg50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Logout,
-                        contentDescription = "Sign Out",
-                        tint = BrandCrimson,
-                        modifier = Modifier.size(15.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Sign Out of SkyTrack",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrandCrimson
-                )
+            HelpRow(SkyIcons.users, "Your administrator", "Skypass Office · admin desk")
+            if (managerName.isNotBlank() && !managerName.equals("Not Assigned", ignoreCase = true)) {
+                SkyDivider()
+                HelpRow(SkyIcons.user, "Your reporting manager", managerName)
             }
         }
+        SkyOutlineButton("Close", onClick = onDismiss, height = 52.dp)
+    }
+}
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onCheckForUpdates)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "SkyTrack Mobile v${com.skypass.skytrack.BuildConfig.VERSION_NAME} • Check for updates",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = Slate400,
-                textAlign = TextAlign.Center
-            )
+@Composable
+private fun HelpRow(@DrawableRes icon: Int, title: String, subtitle: String) {
+    val c = SkyTheme.colors
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        SkyIcon(icon, c.text)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = SkyType.bodyMedium.copy(fontSize = 15.sp), color = c.text)
+            Text(subtitle, style = SkyType.caption, color = c.text2)
         }
     }
 }
