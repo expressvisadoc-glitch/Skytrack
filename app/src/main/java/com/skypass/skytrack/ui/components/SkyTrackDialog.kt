@@ -76,3 +76,30 @@ fun SkyTrackDialog(
         }
     }
 }
+
+/** Centred prompt shown before an Android permission request (Notifications, Camera / Photos) */
+@Composable
+fun SkyPermissionPrompt(
+    @androidx.annotation.DrawableRes icon: Int,
+    title: String,
+    message: String,
+    onContinue: () -> Unit,
+    onNotNow: () -> Unit
+) {
+    val c = SkyTheme.colors
+    Dialog(onDismissRequest = onNotNow, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+            SkyDialogCard {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconCircle(icon, c.redSoft, c.red, size = 64.dp, iconSize = 26.dp)
+                    Text(title, style = SkyType.stat, color = c.text, modifier = Modifier.padding(top = 4.dp))
+                    Text(message, style = SkyType.body, color = c.text2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SkyPrimaryButton("Continue", onClick = onContinue)
+                    SkyOutlineButton("Not now", onClick = onNotNow, modifier = Modifier.fillMaxWidth(), height = 52.dp)
+                }
+            }
+        }
+    }
+}

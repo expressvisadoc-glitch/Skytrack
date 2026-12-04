@@ -181,6 +181,7 @@ class MainActivity : FragmentActivity() {
                     val notificationPermissionLauncher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestPermission()
                     ) { }
+                    var showNotificationPrompt by remember { mutableStateOf(false) }
 
                     var splashAnimationFinished by remember {
                         mutableStateOf(false)
@@ -215,7 +216,7 @@ class MainActivity : FragmentActivity() {
                             notificationPreferences.isEnabled() &&
                             notificationPreferences.claimPermissionPrompt()
                         ) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            showNotificationPrompt = true
                         }
                     }
 
@@ -414,6 +415,20 @@ class MainActivity : FragmentActivity() {
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
                                     .statusBarsPadding()
+                            )
+                        }
+
+                        // Shown once after sign-in, before Android's own notification permission dialog
+                        if (showNotificationPrompt && !showSplash && session != null) {
+                            com.skypass.skytrack.ui.components.SkyPermissionPrompt(
+                                icon = com.skypass.skytrack.ui.components.SkyIcons.bell,
+                                title = "Notifications",
+                                message = "Get a reminder before your shift and know when leave is decided or a payslip is ready.",
+                                onContinue = {
+                                    showNotificationPrompt = false
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                },
+                                onNotNow = { showNotificationPrompt = false }
                             )
                         }
 

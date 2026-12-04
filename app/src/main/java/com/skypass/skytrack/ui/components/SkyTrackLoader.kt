@@ -112,7 +112,7 @@ fun SkyTrackLoadingOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF595D6E).copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = 0.55f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -137,6 +137,7 @@ fun SkyTrackLoaderCard() {
     }
 
     val slide = LandmarkSlides[currentSlideIndex]
+    val c = com.skypass.skytrack.ui.theme.SkyTheme.colors
 
     Box(
         modifier = Modifier
@@ -147,8 +148,8 @@ fun SkyTrackLoaderCard() {
                 spotColor = Color.Black.copy(alpha = 0.18f)
             )
             .clip(RoundedCornerShape(24.dp))
-//            .background(Color.White)
-//            .border(1.dp, Slate100, RoundedCornerShape(24.dp))
+            .background(c.surface)
+            .border(1.dp, c.border, RoundedCornerShape(24.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -166,8 +167,7 @@ fun SkyTrackLoaderCard() {
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, LightRed, CircleShape)
+                        .background(c.redSoft)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -176,11 +176,11 @@ fun SkyTrackLoaderCard() {
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Crimson)
+                            .background(c.red)
                     )
                     Text(
                         text = slide.cityCountry,
-                        color = Slate800,
+                        color = c.text,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -190,13 +190,12 @@ fun SkyTrackLoaderCard() {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFF8FAFC))
-                        .border(1.dp, Slate200, RoundedCornerShape(6.dp))
+                        .background(c.surface2)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = slide.airportCode,
-                        color = Slate400,
+                        color = c.text2,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp
@@ -240,7 +239,7 @@ fun SkyTrackLoaderCard() {
             // Landmark Name Subtitle
             Text(
                 text = slide.landmarkName,
-                color = Slate500,
+                color = c.text2,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.2.sp
@@ -261,7 +260,7 @@ fun SkyTrackLoaderCard() {
                         label = "dotWidth"
                     )
                     val dotColor by animateColorAsState(
-                        targetValue = if (isSelected) Crimson else Slate200,
+                        targetValue = if (isSelected) c.red else c.border,
                         animationSpec = tween(300),
                         label = "dotColor"
                     )

@@ -69,6 +69,7 @@ import com.skypass.skytrack.ui.components.SkyIcon
 import com.skypass.skytrack.ui.components.SkyIcons
 import com.skypass.skytrack.ui.components.SkyInfoRow
 import com.skypass.skytrack.ui.components.SkyOutlineButton
+import com.skypass.skytrack.ui.components.SkyPermissionPrompt
 import com.skypass.skytrack.ui.components.SkyScreenTitle
 import com.skypass.skytrack.ui.components.SkyToggle
 import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
@@ -130,6 +131,8 @@ fun ProfileScreen(
         systemAllowsNotifications = PushNotifier.canShow(context)
         if (!granted) openNotificationSettings()
     }
+    var showNotificationPrompt by remember { mutableStateOf(false) }
+    var showCameraPrompt by remember { mutableStateOf(false) }
     val punchInAlertsEnabled = notificationsPreferred && systemAllowsNotifications
     val onTogglePunchInAlerts = {
         if (punchInAlertsEnabled) {
@@ -140,7 +143,7 @@ fun ProfileScreen(
                 val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (canAsk) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    showNotificationPrompt = true
                 } else {
                     openNotificationSettings()
                 }
@@ -382,7 +385,7 @@ fun ProfileScreen(
             onDismiss = { showPhotoSourceSheet = false },
             onCamera = {
                 val hasCamPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                if (hasCamPermission) cameraLauncher.launch(null) else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                if (hasCamPermission) cameraLauncher.launch(null) else showCameraPrompt = true
             },
             onGallery = { galleryLauncher.launch("image/*") },
             onRemove = {
@@ -393,6 +396,35 @@ fun ProfileScreen(
                     onError = { err -> Toast.makeText(context, "Failed to remove photo: $err", Toast.LENGTH_SHORT).show() }
                 )
             }
+        )
+    }
+
+    if (showNotificationPrompt) {
+        SkyPermissionPrompt(
+            icon = SkyIcons.bell,
+            title = "Notifications",
+            message = "Get a reminder before your shift and know when leave is decided or a payslip is ready.",
+            onContinue = {
+                showNotificationPrompt = false
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            onNotNow = {
+                showNotificationPrompt = false
+                viewModel.setNotificationsEnabled(false)
+            }
+        )
+    }
+
+    if (showCameraPrompt) {
+        SkyPermissionPrompt(
+            icon = SkyIcons.camera,
+            title = "Camera / Photos",
+            message = "To take or choose your profile photo.",
+            onContinue = {
+                showCameraPrompt = false
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            },
+            onNotNow = { showCameraPrompt = false }
         )
     }
 
