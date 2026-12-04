@@ -121,7 +121,16 @@ fun SalaryCard(
                 }
                 salary != null -> {
                     Text(formatRupees(salary.netPay), style = SkyType.amount, color = c.text)
-                    Text("Monthly gross ${formatRupees(salary.monthlyGross)}", style = SkyType.subtitle, color = c.text2)
+                    // Net pay = pay for the month's working days − deductions. That is the monthly gross, except when the
+                    // employee joined (or the salary changed) during the month, so show the figure the deductions come off.
+                    val earned = salary.earnedGross
+                    val partMonth = earned != null && salary.monthlyGross != null && kotlin.math.abs(earned - salary.monthlyGross) >= 0.5
+                    Text(
+                        if (partMonth) "Pay for days employed ${formatRupees(earned)} · gross ${formatRupees(salary.monthlyGross)}"
+                        else "Monthly gross ${formatRupees(salary.monthlyGross)}",
+                        style = SkyType.subtitle,
+                        color = c.text2
+                    )
                     if ((salary.totalDeductions ?: 0.0) > 0.0) {
                         Text("Deducted so far ${deduction(salary.totalDeductions)}", style = SkyType.subtitle, color = c.red)
                     }
@@ -165,7 +174,7 @@ private fun SalaryBreakdownSheet(salary: SalaryDto, onDismiss: () -> Unit) {
     val isPerMinute = salary.latePenaltyMode == "per_minute"
     SkyBottomSheet(onDismiss = onDismiss, title = "Salary breakdown", subtitle = "${monthLabel(salary)} · Provisional") {
         BreakdownRow("Monthly gross", formatRupees(salary.monthlyGross))
-        if (salary.earnedGross != null && salary.earnedGross != salary.monthlyGross) {
+        if (salary.earnedGross != null && salary.monthlyGross != null && kotlin.math.abs(salary.earnedGross - salary.monthlyGross) >= 0.5) {
             BreakdownRow(
                 "Payable for days employed · ${formatDayCount(salary.paidWorkingDays)} of ${formatDayCount(salary.workingDaysInMonth)} days",
                 formatRupees(salary.earnedGross)
