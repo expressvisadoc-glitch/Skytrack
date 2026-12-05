@@ -1,5 +1,27 @@
 package com.skypass.skytrack.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -362,7 +384,11 @@ fun SkyInkButton(
     ) { ButtonContent(text, SkyType.button14, c.onInk, icon, loading) }
 }
 
-/** The big red action on the punch clock: label left, white circle with a chevron right */
+/**
+ * The big red action on the punch clock: slide the white knob to the right end to confirm.
+ * A plain tap does nothing, so a pocket or stray touch can't check anyone in or out.
+ * Screen-reader users get a normal "double-tap to activate" action instead of the drag.
+ */
 @Composable
 fun SkySlideButton(
     text: String,
@@ -372,18 +398,81 @@ fun SkySlideButton(
     loading: Boolean = false,
     color: Color = HeroColors.red
 ) {
-    Row(
+    val knob = 44.dp
+    val inset = 8.dp
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val latestOnClick by rememberUpdatedState(onClick)
+    val offset = remember { Animatable(0f) }
+    var trackWidthPx by remember { mutableIntStateOf(0) }
+    var fired by remember { mutableStateOf(false) }
+    val maxPx = with(density) { (trackWidthPx - (knob + inset * 2).toPx()).coerceAtLeast(0f) }
+    val canSlide = enabled && !loading && !fired && maxPx > 0f
+    val progress = if (maxPx > 0f) (offset.value / maxPx).coerceIn(0f, 1f) else 0f
+
+    // Once the action has finished (or was refused without starting), put the knob back.
+    LaunchedEffect(fired, loading) {
+        if (fired && !loading) {
+            delay(400)
+            offset.animateTo(0f)
+            fired = false
+        }
+    }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
             .clip(CircleShape)
             .background(if (enabled) color else color.copy(alpha = 0.45f))
-            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
-            .padding(start = 24.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .onSizeChanged { trackWidthPx = it.width }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = text
+                if (enabled && !loading) onClick(label = text) { latestOnClick(); true } else disabled()
+            }
+            .pointerInput(canSlide, maxPx) {
+                if (!canSlide) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            if (offset.value >= maxPx * 0.85f) {
+                                offset.animateTo(maxPx)
+                                fired = true
+                                latestOnClick()
+                            } else {
+                                offset.animateTo(0f)
+                            }
+                        }
+                    },
+                    onDragCancel = { scope.launch { offset.animateTo(0f) } }
+                ) { change, dragAmount ->
+                    change.consume()
+                    scope.launch { offset.snapTo((offset.value + dragAmount).coerceIn(0f, maxPx)) }
+                }
+            }
+            .padding(inset),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text(text, style = SkyType.button17, color = HeroColors.onRed, modifier = Modifier.weight(1f))
-        Box(Modifier.size(44.dp).clip(CircleShape).background(HeroColors.onRed), contentAlignment = Alignment.Center) {
+        Text(
+            if (loading) text else "Slide to ${text.lowercase()}",
+            style = SkyType.button17,
+            color = HeroColors.onRed,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = knob + 12.dp, end = 12.dp)
+                .alpha(1f - progress * 0.9f)
+        )
+        Box(
+            Modifier
+                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .size(knob)
+                .clip(CircleShape)
+                .background(HeroColors.onRed),
+            contentAlignment = Alignment.Center
+        ) {
             if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = color, strokeWidth = 2.dp)
             else SkyIcon(SkyIcons.chevRight, color)
         }
