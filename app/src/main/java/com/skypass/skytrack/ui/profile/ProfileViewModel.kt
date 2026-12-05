@@ -1,5 +1,7 @@
 package com.skypass.skytrack.ui.profile
 
+import com.skypass.skytrack.data.settings.AppearancePreferences
+import com.skypass.skytrack.data.settings.ThemeMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.graphics.Bitmap
@@ -49,6 +51,7 @@ class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val notificationPreferences: NotificationPreferences,
     private val biometricLoginStore: BiometricLoginStore,
+    private val appearancePreferences: AppearancePreferences,
     val appUpdateManager: com.skypass.skytrack.data.update.AppUpdateManager
 ) : ViewModel() {
 
@@ -58,6 +61,14 @@ class ProfileViewModel @Inject constructor(
     /** The notification switch on this screen (on by default) */
     val notificationsEnabled: StateFlow<Boolean> = notificationPreferences.enabled
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Light, Dark or Auto (follow the phone) */
+    val themeMode: StateFlow<ThemeMode> = appearancePreferences.themeMode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { appearancePreferences.setThemeMode(mode) }
+    }
 
     /** The account fingerprint sign-in is set up for on this phone, if any */
     val biometricAccount: StateFlow<BiometricAccount?> = biometricLoginStore.account

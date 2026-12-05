@@ -1,5 +1,7 @@
 package com.skypass.skytrack.ui.profile
 
+import com.skypass.skytrack.data.settings.ThemeMode
+import com.skypass.skytrack.ui.components.SkySegmented
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -107,6 +109,7 @@ fun ProfileScreen(
 
     // Notifications show only when this switch is on and Android allows SkyTrack to post them
     val notificationsPreferred by viewModel.notificationsEnabled.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     var systemAllowsNotifications by remember { mutableStateOf(PushNotifier.canShow(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -318,6 +321,8 @@ fun ProfileScreen(
 
             SkyCard(verticalSpacing = 4.dp) {
                 Text("Settings", style = SkyType.sectionTitle, color = c.text)
+                AppearanceRow(themeMode, onSelect = viewModel::setThemeMode)
+                SkyDivider()
                 SettingRow(
                     icon = SkyIcons.bell,
                     title = "Notifications",
@@ -510,6 +515,35 @@ private fun EmploymentDetails(session: Session, state: ProfileUiState) {
         SkyInfoRow(SkyIcons.clock, "Work shift", shift.ifBlank { "—" })
         SkyInfoRow(SkyIcons.user, "Reporting manager", state.reportingManager.ifBlank { session.managerName.ifBlank { "Not assigned" } })
         if (joined != null) SkyInfoRow(SkyIcons.calendar, "Joining date", joined)
+    }
+}
+
+/** Light / Dark / Auto: the app's theme, saved on this phone */
+@Composable
+private fun AppearanceRow(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val c = SkyTheme.colors
+    val modes = listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM)
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconCircle(if (c.isDark) SkyIcons.moon else SkyIcons.sun, c.surface2, c.text)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Appearance", style = SkyType.bodyMedium.copy(fontSize = 15.sp), color = c.text)
+                Text(
+                    when (mode) {
+                        ThemeMode.LIGHT -> "SkyTrack always uses light mode."
+                        ThemeMode.DARK -> "SkyTrack always uses dark mode."
+                        ThemeMode.SYSTEM -> "Auto follows your phone's light or dark setting."
+                    },
+                    style = SkyType.subtitleMedium.copy(fontWeight = FontWeight.Normal),
+                    color = c.text2
+                )
+            }
+        }
+        SkySegmented(
+            options = listOf("Light", "Dark", "Auto"),
+            selected = modes.indexOf(mode),
+            onSelect = { onSelect(modes[it]) }
+        )
     }
 }
 
