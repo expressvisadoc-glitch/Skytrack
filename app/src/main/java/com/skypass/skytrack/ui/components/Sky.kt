@@ -77,8 +77,6 @@ object SkyIcons {
     @DrawableRes val alert = R.drawable.ic_sky_alert
     @DrawableRes val back = R.drawable.ic_sky_back
     @DrawableRes val bell = R.drawable.ic_sky_bell
-    @DrawableRes val moon = R.drawable.ic_sky_moon
-    @DrawableRes val sun = R.drawable.ic_sky_sun
     @DrawableRes val briefcase = R.drawable.ic_sky_briefcase
     @DrawableRes val calendar = R.drawable.ic_sky_calendar
     @DrawableRes val camera = R.drawable.ic_sky_camera

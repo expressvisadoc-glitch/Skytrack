@@ -1,12 +1,5 @@
 package com.skypass.skytrack
 
-import androidx.activity.SystemBarStyle
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.DisposableEffect
-import com.skypass.skytrack.data.settings.AppearancePreferences
-import com.skypass.skytrack.data.settings.ThemeMode
-import kotlinx.coroutines.runBlocking
-import android.graphics.Color as AndroidColor
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -89,9 +82,6 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var notificationPreferences: NotificationPreferences
 
-    @Inject
-    lateinit var appearancePreferences: AppearancePreferences
-
     // Screen named by a tapped push notification, handled once the session is loaded
     private var pendingOpenScreen by mutableStateOf<String?>(null)
 
@@ -136,25 +126,8 @@ class MainActivity : FragmentActivity() {
             savedInstanceState.getString(STATE_OPEN_SCREEN)
         }
 
-        // Read the saved Light / Dark choice before the first frame so the app doesn't flash the other theme
-        val savedThemeMode = runBlocking { appearancePreferences.themeMode.first() }
-
         setContent {
-            val themeMode by appearancePreferences.themeMode.collectAsState(initial = savedThemeMode)
-            val darkTheme = when (themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            }
-            // Status and navigation bar icons follow the app's theme, not the phone's
-            DisposableEffect(darkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { darkTheme },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM) { darkTheme }
-                )
-                onDispose {}
-            }
-            SkyTrackTheme(darkTheme = darkTheme) {
+            SkyTrackTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
 
                     val session by authRepository.session
@@ -505,8 +478,5 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         const val STATE_OPEN_SCREEN = "open_screen"
-        // Android's default edge-to-edge navigation bar scrims
-        val LIGHT_NAV_SCRIM = AndroidColor.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        val DARK_NAV_SCRIM = AndroidColor.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
