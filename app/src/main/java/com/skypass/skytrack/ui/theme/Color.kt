@@ -73,7 +73,7 @@ val DarkSkyColors = SkyColors(
 val HeroColors = DarkSkyColors
 
 /** Glass fill and edge used on the dark punch clock (badge, break button) */
-val HeroGlass = Color(0x14FFFFFF)
-val HeroGlassBorder = Color(0x29FFFFFF)
+val HeroGlass = Color(0x1CFFFFFF)
+val HeroGlassBorder = Color(0x33FFFFFF)
 
 val LocalSkyColors = staticCompositionLocalOf { LightSkyColors }

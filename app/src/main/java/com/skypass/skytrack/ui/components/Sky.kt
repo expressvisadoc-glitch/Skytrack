@@ -52,6 +52,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -105,6 +108,7 @@ object SkyIcons {
     @DrawableRes val timer = R.drawable.ic_sky_timer
     @DrawableRes val trash = R.drawable.ic_sky_trash
     @DrawableRes val umbrella = R.drawable.ic_sky_umbrella
+    @DrawableRes val undo = R.drawable.ic_sky_undo
     @DrawableRes val user = R.drawable.ic_sky_user
     @DrawableRes val users = R.drawable.ic_sky_users
     @DrawableRes val wallet = R.drawable.ic_sky_wallet
@@ -157,16 +161,30 @@ fun HeroCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(24.dp, shape, ambientColor = Color(0x24000000), spotColor = Color(0x24000000))
+            .shadow(24.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
             .clip(shape)
-            .background(HeroColors.surface, shape)
-            .border(1.dp, HeroColors.border, shape)
+            .background(HeroGlassBase, shape)
+            .drawBehind {
+                // Frosted glass: a warm glow behind the glass, a cool one opposite, and a sheen on the top edge
+                val warm = Offset(size.width * 0.92f, size.height * 0.04f)
+                drawCircle(Brush.radialGradient(listOf(Color(0x38E5404D), Color.Transparent), warm, size.width * 0.62f), size.width * 0.62f, warm)
+                val cool = Offset(size.width * 0.04f, size.height * 1.02f)
+                drawCircle(Brush.radialGradient(listOf(Color(0x1FFFFFFF), Color.Transparent), cool, size.width * 0.55f), size.width * 0.55f, cool)
+                drawRect(Brush.verticalGradient(0f to Color(0x17FFFFFF), 0.45f to Color.Transparent, endY = size.height))
+            }
+            .border(1.dp, HeroGlassEdge, shape)
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         horizontalAlignment = horizontalAlignment,
         content = content
     )
 }
+
+/** Deep smoked-glass fill of the dark hero cards */
+private val HeroGlassBase = Brush.linearGradient(listOf(Color(0xFF2B2B30), Color(0xFF17171A), Color(0xFF0E0E10)))
+
+/** Glass edge: bright where the light hits (top left), fading round the card */
+private val HeroGlassEdge = Brush.linearGradient(listOf(Color(0x66FFFFFF), Color(0x1AFFFFFF), Color(0x0DFFFFFF), Color(0x33FFFFFF)))
 
 /** Soft red panel that groups stat tiles ("Today", "This month", "Month figures") */
 @Composable

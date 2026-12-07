@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -215,7 +216,8 @@ fun HomeScreen(
                         isEnding = state.isEndingWork,
                         onCheckIn = { viewModel.startWork(session) },
                         onCheckOut = { viewModel.endWork(session) },
-                        onToggleBreak = { viewModel.toggleBreak(session) }
+                        onToggleBreak = { viewModel.toggleBreak(session) },
+                        onUndoCheckOut = { viewModel.undoCheckout(session) }
                     )
 
                     TodayPanel(attendance, shift, hasStarted, hasEnded, workedSeconds, state.breakSeconds)
@@ -356,9 +358,22 @@ private fun PunchClock(
     isEnding: Boolean,
     onCheckIn: () -> Unit,
     onCheckOut: () -> Unit,
-    onToggleBreak: () -> Unit
+    onToggleBreak: () -> Unit,
+    onUndoCheckOut: () -> Unit
 ) {
     val h = HeroColors
+    // The server lets an employee take back a check-out for 15 minutes; offer it only while that holds
+    var canUndo by remember { mutableStateOf(false) }
+    LaunchedEffect(hasEnded, attendance?.logout) {
+        canUndo = false
+        if (!hasEnded) return@LaunchedEffect
+        val deadline = parseInstant(attendance?.logout).plusSeconds(UNDO_CHECKOUT_WINDOW_SECONDS)
+        while (Instant.now().isBefore(deadline)) {
+            canUndo = true
+            delay(Duration.between(Instant.now(), deadline).toMillis().coerceIn(1L, 30_000L))
+        }
+        canUndo = false
+    }
     val isLate = attendance?.status.equals("late", ignoreCase = true)
     val checkInTime = displayTime(attendance?.login)
     HeroCard {
@@ -412,7 +427,10 @@ private fun PunchClock(
         // Actions
         when {
             !hasStarted -> SkySlideButton("Check in", onClick = onCheckIn, loading = isStarting, enabled = !busy || isStarting)
-            hasEnded -> Unit
+            hasEnded -> if (canUndo) {
+                HeroGlassButton("Undo check-out", onClick = onUndoCheckOut, icon = SkyIcons.undo, loading = busy, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                ResultLine(SkyIcons.info, h.text2, "Checked out by mistake? You can undo it for 15 minutes.")
+            }
             isOnBreak -> {
                 EndBreakButton(onClick = onToggleBreak, loading = busy)
                 ResultLine(SkyIcons.info, h.text2, "End your break before checking out.")
@@ -605,6 +623,9 @@ private fun formatShortDuration(seconds: Long): String {
     val m = seconds.coerceAtLeast(0) / 60
     return if (m >= 60) "${m / 60}h ${String.format(Locale.ENGLISH, "%02d", m % 60)}m" else "${m}m"
 }
+
+/** Matches UNDO_CHECKOUT_WINDOW_MINUTES on the server */
+private const val UNDO_CHECKOUT_WINDOW_SECONDS = 15 * 60L
 
 private fun parseInstant(timeStr: String?): Instant {
     if (timeStr.isNullOrBlank()) return Instant.now()

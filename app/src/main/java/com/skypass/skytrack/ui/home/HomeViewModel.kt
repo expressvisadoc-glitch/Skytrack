@@ -159,6 +159,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun undoCheckout(session: Session) {
+        if (_state.value.isActionLoading) return
+        val previousAttendance = _state.value.attendance
+        _state.value = _state.value.copy(isActionLoading = true, error = null)
+        // Not optimistic: only the server knows whether the 15-minute window is still open
+        performAction(session, isStart = false, previousAttendance = previousAttendance) {
+            attendanceRepository.undoCheckout(session.token)
+        }
+    }
+
     fun toggleBreak(session: Session) {
         if (_state.value.isActionLoading) {
             return
@@ -344,6 +354,7 @@ class HomeViewModel @Inject constructor(
             "ALREADY_ON_BREAK" -> "Cannot start another break while already on a break."
             "NO_ACTIVE_BREAK" -> "Cannot end a break when no break is active."
             "ACTIVE_BREAK" -> "Cannot end work while a break is still active. Please end your break first."
+            "OFFLINE", "PENDING_SYNC", "UNDO_WINDOW_PASSED", "NOTHING_TO_UNDO", "PAYROLL_MONTH_LOCKED" -> apiError?.message ?: "Could not undo the check-out."
             "INVALID_REQUEST" -> com.skypass.skytrack.data.remote.ApiErrorExtractor.cleanErrorString(apiError.message, "Invalid attendance request.")
             else -> apiError?.message?.let { com.skypass.skytrack.data.remote.ApiErrorExtractor.cleanErrorString(it, "Attendance request failed.") }
                 ?: com.skypass.skytrack.data.remote.ApiErrorExtractor.getMessage(error, "Attendance request failed.")

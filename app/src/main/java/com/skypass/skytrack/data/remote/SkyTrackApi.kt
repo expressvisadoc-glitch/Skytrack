@@ -34,6 +34,14 @@ interface SkyTrackApi {
         @Body request: AttendanceRequest
     ): AttendanceResponse
 
+    /** Takes back the employee's own check-out (server allows it for 15 minutes) */
+    @POST
+    suspend fun undoCheckout(
+        @Url endpoint: String,
+        @Header("Authorization") authorization: String,
+        @Body request: AttendanceRequest
+    ): AttendanceResponse
+
     @POST
     suspend fun startBreak(
         @Url endpoint: String,

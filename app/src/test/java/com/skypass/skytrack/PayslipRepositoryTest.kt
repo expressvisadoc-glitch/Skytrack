@@ -29,6 +29,7 @@ class PayslipRepositoryTest {
         override suspend fun passwordResetRequest(endpoint: String, request: com.skypass.skytrack.data.remote.PasswordResetRequest): com.skypass.skytrack.data.remote.BasicResponse = TODO()
         override suspend fun startWork(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun endWork(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
+        override suspend fun undoCheckout(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun startBreak(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun resumeWork(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()
         override suspend fun attendanceToday(endpoint: String, authorization: String, request: AttendanceRequest): AttendanceResponse = TODO()

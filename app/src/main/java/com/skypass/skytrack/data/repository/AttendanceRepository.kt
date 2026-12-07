@@ -102,6 +102,38 @@ class AttendanceRepository @Inject constructor(
     suspend fun endWork(token: String): Result<AttendanceDto?> =
         performWriteAction("end_work", token)
 
+    /**
+     * Takes back today's check-out. Online only: the server decides whether it is still allowed
+     * (15 minutes, payroll month open), so it is never queued like the other taps.
+     */
+    suspend fun undoCheckout(token: String): Result<AttendanceDto?> = runCatching {
+        if (hasUnsentAttendance()) {
+            throw AttendanceApiException("PENDING_SYNC", "Your check-out is still being sent. Try again in a moment.")
+        }
+        if (!connectivityObserver.isConnected()) {
+            throw AttendanceApiException("OFFLINE", "You are offline. Connect to the internet to undo your check-out.")
+        }
+        val todayStr = com.skypass.skytrack.util.AttendanceDates.today()
+        val response = try {
+            api.undoCheckout(BuildConfig.SKYTRACK_API_URL, "Bearer $token", AttendanceRequest("undo_checkout", token))
+        } catch (e: retrofit2.HttpException) {
+            val (code, message) = com.skypass.skytrack.data.remote.ApiErrorExtractor.extractCodeAndMessage(
+                e, "Could not undo the check-out. Please try again."
+            )
+            refreshFromServer(token, todayStr)
+            throw AttendanceApiException(code, message)
+        }
+        if (!response.success) {
+            refreshFromServer(token, todayStr)
+            throw AttendanceApiException(
+                response.error,
+                response.message ?: "Could not undo the check-out. Please try again."
+            )
+        }
+        refreshFromServer(token, todayStr)
+        attendanceDao.getAttendance(todayStr)?.toDto() ?: response.attendance
+    }
+
     suspend fun startBreak(token: String): Result<AttendanceDto?> =
         performWriteAction("start_break", token)
 
