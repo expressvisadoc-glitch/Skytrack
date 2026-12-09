@@ -48,7 +48,18 @@ class MonthlyStatisticsViewModel @Inject constructor(
     private var selectedMonth: LocalDate =
         LocalDate.now().withDayOfMonth(1)
 
-    init {
+    private var loadedToken: String? = null
+
+    /**
+     * Called each time the Monthly screen opens, so it never shows figures from an earlier visit.
+     * Another employee signed in on this phone starts again from the current month.
+     */
+    fun open(token: String) {
+        if (token != loadedToken) {
+            loadedToken = token
+            selectedMonth = LocalDate.now().withDayOfMonth(1)
+            _uiState.value = MonthlyStatisticsUiState(isLoading = true)
+        }
         loadMonth()
     }
 
@@ -73,7 +84,13 @@ class MonthlyStatisticsViewModel @Inject constructor(
         val month = selectedMonth.toString().substring(0, 7)
 
         viewModelScope.launch {
-            _uiState.value = MonthlyStatisticsUiState(isLoading = true, selectedMonthRaw = month)
+            // Refreshing the month on screen keeps it visible until the new figures arrive;
+            // another month starts empty (the screen shows shimmer placeholders)
+            _uiState.value = if (_uiState.value.selectedMonthRaw == month && _uiState.value.error == null) {
+                _uiState.value.copy(isLoading = true)
+            } else {
+                MonthlyStatisticsUiState(isLoading = true, selectedMonthRaw = month)
+            }
             android.util.Log.d("MonthlyStats", "Fetching attendance for month: $month")
 
             val leavesJob = async {

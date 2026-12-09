@@ -18,10 +18,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.skypass.skytrack.data.local.Session
 import com.skypass.skytrack.data.remote.NotificationDto
+import com.skypass.skytrack.ui.components.SkyShimmerList
 import com.skypass.skytrack.ui.components.IconCircle
 import com.skypass.skytrack.ui.components.SkyCard
 import com.skypass.skytrack.ui.components.SkyIcon
@@ -47,6 +52,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     session: Session,
@@ -61,49 +67,54 @@ fun NotificationsScreen(
         viewModel.open(session.token)
     }
     BackHandler(onBack = onBack)
+    var pulling by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulling = false }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    PullToRefreshBox(
+        isRefreshing = pulling && state.isLoading,
+        onRefresh = { pulling = true; viewModel.open(session.token) },
+        modifier = Modifier.fillMaxSize().background(c.bg)
     ) {
-        SkyTopBar("Notifications", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            SkyTopBar("Notifications", onBack = onBack)
 
-        when {
-            state.isLoading && state.items.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = c.red, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
-            }
-            state.error != null && state.items.isEmpty() -> EmptyMessage(
-                title = "Notifications unavailable",
-                message = state.error.orEmpty(),
-                actionLabel = "Try again",
-                onAction = { viewModel.open(session.token) }
-            )
-            state.items.isEmpty() -> EmptyMessage(
-                title = "No notifications yet",
-                message = "Shift reminders and updates about your attendance, leave and salary will appear here."
-            )
-            else -> {
-                val zone = ZoneId.systemDefault()
-                val today = LocalDate.now(zone)
-                state.items.groupBy { group(it.createdAt, today, zone) }.toSortedMap().forEach { (g, items) ->
-                    Text(g.label, style = SkyType.subtitle.copy(fontWeight = FontWeight.SemiBold), color = c.text2)
-                    items.forEach { item ->
-                        NotificationCard(item, timeLabel(item.createdAt, g, zone)) { onOpenScreen(item.data?.screen ?: "home") }
+            when {
+                state.isLoading && state.items.isEmpty() -> SkyShimmerList(rows = 5)
+                state.error != null && state.items.isEmpty() -> EmptyMessage(
+                    title = "Notifications unavailable",
+                    message = state.error.orEmpty(),
+                    actionLabel = "Try again",
+                    onAction = { viewModel.open(session.token) }
+                )
+                state.items.isEmpty() -> EmptyMessage(
+                    title = "No notifications yet",
+                    message = "Shift reminders and updates about your attendance, leave and salary will appear here."
+                )
+                else -> {
+                    val zone = ZoneId.systemDefault()
+                    val today = LocalDate.now(zone)
+                    state.items.groupBy { group(it.createdAt, today, zone) }.toSortedMap().forEach { (g, items) ->
+                        Text(g.label, style = SkyType.subtitle.copy(fontWeight = FontWeight.SemiBold), color = c.text2)
+                        items.forEach { item ->
+                            NotificationCard(item, timeLabel(item.createdAt, g, zone)) { onOpenScreen(item.data?.screen ?: "home") }
+                        }
                     }
-                }
-                if (state.hasMore) {
-                    SkyOutlineButton(
-                        text = "Show older",
-                        onClick = { viewModel.loadMore(session.token) },
-                        loading = state.isLoadingMore,
-                        height = 46.dp
-                    )
+                    if (state.hasMore) {
+                        SkyOutlineButton(
+                            text = "Show older",
+                            onClick = { viewModel.loadMore(session.token) },
+                            loading = state.isLoadingMore,
+                            height = 46.dp
+                        )
+                    }
                 }
             }
         }

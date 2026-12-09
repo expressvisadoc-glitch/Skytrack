@@ -111,7 +111,6 @@ class MainActivity : FragmentActivity() {
 
     private fun signOut(session: Session?) {
         loginViewModel.resetState()
-        loginViewModel.suppressAutoBiometricPrompt()
         lifecycleScope.launch {
             session?.let { pushManager.unregisterCurrentDevice(it.token) }
             authRepository.logout()
@@ -276,7 +275,6 @@ class MainActivity : FragmentActivity() {
                                         BiometricAuth.availability(context) == BiometricAuth.Availability.AVAILABLE
                                     },
                                     onBiometricLogin = startBiometricLogin,
-                                    consumeAutoBiometricPrompt = loginViewModel::consumeAutoBiometricPrompt,
                                     resetState = loginViewModel.resetState.collectAsState().value,
                                     onRequestPasswordReset = loginViewModel::requestPasswordReset,
                                     onClearResetState = loginViewModel::clearResetState
@@ -410,6 +408,11 @@ class MainActivity : FragmentActivity() {
                                         showProfile = true
                                     },
                                     unreadNotifications = unreadNotifications,
+                                    onRefreshShared = {
+                                        val token = session!!.token
+                                        notificationsViewModel.refreshUnreadCount(token)
+                                        lifecycleScope.launch { authRepository.refreshProfile(token) }
+                                    },
                                     onOpenNotifications = {
                                         showNotifications = true
                                     }

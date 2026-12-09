@@ -16,8 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -27,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.skypass.skytrack.data.remote.PayslipListItemDto
+import com.skypass.skytrack.ui.components.SkyShimmerList
 import com.skypass.skytrack.ui.components.SkyCard
 import com.skypass.skytrack.ui.components.SkyErrorBanner
 import com.skypass.skytrack.ui.components.SkyIcon
@@ -44,6 +48,7 @@ private fun monthLabel(month: String): String = runCatching {
 }.getOrDefault(month)
 
 /** Payslips for locked payroll months (opened from Monthly). Net amounts stay hidden until "Show amounts". */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun PayslipsScreen(
     state: PayslipsState,
@@ -54,49 +59,54 @@ fun PayslipsScreen(
     val c = SkyTheme.colors
     var showAmounts by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
+    var pulling by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulling = false }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.bg)
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    PullToRefreshBox(
+        isRefreshing = pulling && state.isLoading,
+        onRefresh = { pulling = true; onRetry() },
+        modifier = Modifier.fillMaxSize().background(c.bg)
     ) {
-        SkyTopBar("Payslips", onBack = onBack)
-        Notice("Payslips are issued when payroll for a month is locked.")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            SkyTopBar("Payslips", onBack = onBack)
+            Notice("Payslips are issued when payroll for a month is locked.")
 
-        when {
-            state.isLoading && state.payslips.isEmpty() -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(24.dp), color = c.red, strokeWidth = 2.dp)
-            }
-            state.payslips.isEmpty() && state.error == null -> SkyCard {
-                Text("No payslips yet", style = SkyType.cardTitle, color = c.text)
-                Text("They appear here once payroll for a month is locked.", style = SkyType.body, color = c.text2)
-            }
-            else -> {
-                if (state.payslips.isNotEmpty()) {
-                    SkyOutlineButton(
-                        text = if (showAmounts) "Hide amounts" else "Show amounts",
-                        onClick = { showAmounts = !showAmounts },
-                        icon = if (showAmounts) SkyIcons.eyeOff else SkyIcons.eye,
-                        height = 46.dp
-                    )
+            when {
+                state.isLoading && state.payslips.isEmpty() -> SkyShimmerList(rows = 3)
+                state.payslips.isEmpty() && state.error == null -> SkyCard {
+                    Text("No payslips yet", style = SkyType.cardTitle, color = c.text)
+                    Text("They appear here once payroll for a month is locked.", style = SkyType.body, color = c.text2)
                 }
-                state.payslips.forEach { item ->
-                    PayslipCard(item, showAmounts, opening = state.openingMonth == item.month, enabled = state.openingMonth == null) { onOpen(item.month) }
+                else -> {
+                    if (state.payslips.isNotEmpty()) {
+                        SkyOutlineButton(
+                            text = if (showAmounts) "Hide amounts" else "Show amounts",
+                            onClick = { showAmounts = !showAmounts },
+                            icon = if (showAmounts) SkyIcons.eyeOff else SkyIcons.eye,
+                            height = 46.dp
+                        )
+                    }
+                    state.payslips.forEach { item ->
+                        PayslipCard(item, showAmounts, opening = state.openingMonth == item.month, enabled = state.openingMonth == null) { onOpen(item.month) }
+                    }
                 }
             }
-        }
 
-        state.error?.let { message ->
-            SkyErrorBanner(message)
-            SkyOutlineButton("Try again", onClick = onRetry)
-        }
+            state.error?.let { message ->
+                SkyErrorBanner(message)
+                SkyOutlineButton("Try again", onClick = onRetry)
+            }
 
-        Notice("Something wrong?", "Tell your administrator before the month is locked.")
+            Notice("Something wrong?", "Tell your administrator before the month is locked.")
+        }
     }
 }
 

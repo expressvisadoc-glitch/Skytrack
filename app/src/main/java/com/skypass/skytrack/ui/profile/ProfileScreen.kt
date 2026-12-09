@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,6 +89,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     session: Session,
@@ -104,6 +106,9 @@ fun ProfileScreen(
     LaunchedEffect(session.token) {
         viewModel.loadProfileData(session)
     }
+    // Pull to refresh: profile (get_profile) and this month's attendance figures
+    var pulling by remember { mutableStateOf(false) }
+    LaunchedEffect(profileUiState.isLoading) { if (!profileUiState.isLoading) pulling = false }
 
     // Notifications show only when this switch is on and Android allows SkyTrack to post them
     val notificationsPreferred by viewModel.notificationsEnabled.collectAsState()
@@ -284,90 +289,96 @@ fun ProfileScreen(
     }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        PullToRefreshBox(
+            isRefreshing = pulling && profileUiState.isLoading,
+            onRefresh = { pulling = true; viewModel.loadProfileData(session) },
+            modifier = Modifier.fillMaxSize()
         ) {
-            SkyScreenTitle("Profile")
-
-            IdentityCard(
-                name = session.name,
-                employeeId = session.employeeId,
-                role = session.role.replaceFirstChar { it.titlecase(Locale.ENGLISH) },
-                photoUrl = currentPhotoUrl,
-                isUpdatingPhoto = profileUiState.isUpdatingPhoto,
-                onChangePhoto = { showPhotoSourceSheet = true }
-            )
-
-            SoftPanel("This month") {
-                StatRow {
-                    StatTile("Attendance rate", profileUiState.attendancePercent, Modifier.weight(1f), SkyIcons.chart)
-                    StatTile("Leave available", profileUiState.leaveQuota.lowercase(Locale.ENGLISH), Modifier.weight(1f), SkyIcons.umbrella)
-                }
-                StatRow {
-                    StatTile("Overtime this year", profileUiState.overtimeWork, Modifier.weight(1f), SkyIcons.timer)
-                }
-            }
-
-            EmploymentDetails(session, profileUiState)
-
-            SkyCard(verticalSpacing = 4.dp) {
-                Text("Settings", style = SkyType.sectionTitle, color = c.text)
-                SettingRow(
-                    icon = SkyIcons.bell,
-                    title = "Notifications",
-                    subtitle = "Shift reminders, late marks, leave and payslip updates.",
-                    checked = punchInAlertsEnabled,
-                    onToggle = { onTogglePunchInAlerts() }
-                )
-                if (biometricAvailability != BiometricAuth.Availability.UNAVAILABLE) {
-                    SkyDivider()
-                    SettingRow(
-                        icon = SkyIcons.finger,
-                        title = "Fingerprint sign-in",
-                        subtitle = if (biometricAvailability == BiometricAuth.Availability.NOT_ENROLLED)
-                            "Add a fingerprint in your phone's settings first."
-                        else "Sign in without your password.",
-                        checked = biometricEnabled,
-                        onToggle = { onToggleBiometric() }
-                    )
-                }
-            }
-
-            SkyCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalSpacing = 0.dp) {
-                LinkRow(SkyIcons.lock, "Change password", null, onChangePasswordClick)
-                SkyDivider()
-                LinkRow(SkyIcons.help, "Help", "How to reach your administrator") { showHelp = true }
-            }
-
-            SignOutButton { showSignOut = true }
-
-            Text(
-                "To change your details, contact your administrator.",
-                style = SkyType.caption,
-                color = c.text2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                "SkyTrack · Version ${BuildConfig.VERSION_NAME} · Check for updates",
-                style = SkyType.caption,
-                color = c.text3,
-                textAlign = TextAlign.Center,
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        viewModel.checkForUpdatesManual { _, msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                SkyScreenTitle("Profile")
+
+                IdentityCard(
+                    name = session.name,
+                    employeeId = session.employeeId,
+                    role = session.role.replaceFirstChar { it.titlecase(Locale.ENGLISH) },
+                    photoUrl = currentPhotoUrl,
+                    isUpdatingPhoto = profileUiState.isUpdatingPhoto,
+                    onChangePhoto = { showPhotoSourceSheet = true }
+                )
+
+                SoftPanel("This month") {
+                    StatRow {
+                        StatTile("Attendance rate", profileUiState.attendancePercent, Modifier.weight(1f), SkyIcons.chart)
+                        StatTile("Leave available", profileUiState.leaveQuota.lowercase(Locale.ENGLISH), Modifier.weight(1f), SkyIcons.umbrella)
                     }
-                    .padding(vertical = 6.dp)
-            )
-        }
+                    StatRow {
+                        StatTile("Overtime this year", profileUiState.overtimeWork, Modifier.weight(1f), SkyIcons.timer)
+                    }
+                }
+
+                EmploymentDetails(session, profileUiState)
+
+                SkyCard(verticalSpacing = 4.dp) {
+                    Text("Settings", style = SkyType.sectionTitle, color = c.text)
+                    SettingRow(
+                        icon = SkyIcons.bell,
+                        title = "Notifications",
+                        subtitle = "Shift reminders, late marks, leave and payslip updates.",
+                        checked = punchInAlertsEnabled,
+                        onToggle = { onTogglePunchInAlerts() }
+                    )
+                    if (biometricAvailability != BiometricAuth.Availability.UNAVAILABLE) {
+                        SkyDivider()
+                        SettingRow(
+                            icon = SkyIcons.finger,
+                            title = "Fingerprint sign-in",
+                            subtitle = if (biometricAvailability == BiometricAuth.Availability.NOT_ENROLLED)
+                                "Add a fingerprint in your phone's settings first."
+                            else "Sign in without your password.",
+                            checked = biometricEnabled,
+                            onToggle = { onToggleBiometric() }
+                        )
+                    }
+                }
+
+                SkyCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalSpacing = 0.dp) {
+                    LinkRow(SkyIcons.lock, "Change password", null, onChangePasswordClick)
+                    SkyDivider()
+                    LinkRow(SkyIcons.help, "Help", "How to reach your administrator") { showHelp = true }
+                }
+
+                SignOutButton { showSignOut = true }
+
+                Text(
+                    "To change your details, contact your administrator.",
+                    style = SkyType.caption,
+                    color = c.text2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "SkyTrack · Version ${BuildConfig.VERSION_NAME} · Check for updates",
+                    style = SkyType.caption,
+                    color = c.text3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) {
+                            viewModel.checkForUpdatesManual { _, msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                        }
+                        .padding(vertical = 6.dp)
+                )
+            }
+    }
 
         SkyTrackBottomNavigationDock(
             currentTab = SkyTrackNavTab.PROFILE,

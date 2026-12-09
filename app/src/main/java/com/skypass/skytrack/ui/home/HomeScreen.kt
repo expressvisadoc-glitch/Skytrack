@@ -50,6 +50,7 @@ import com.skypass.skytrack.data.remote.AttendanceDto
 import com.skypass.skytrack.data.remote.LeaveBalanceItemDto
 import com.skypass.skytrack.data.remote.MonthlyAttendanceDto
 import com.skypass.skytrack.data.reminders.ReminderRules
+import com.skypass.skytrack.ui.components.SkyShimmerBox
 import com.skypass.skytrack.ui.components.BadgeTone
 import com.skypass.skytrack.ui.components.HeroBadge
 import com.skypass.skytrack.ui.components.HeroCard
@@ -104,7 +105,9 @@ fun HomeScreen(
     onOpenMonthlyStatistics: () -> Unit,
     onOpenProfile: () -> Unit = {},
     unreadNotifications: Int = 0,
-    onOpenNotifications: () -> Unit = {}
+    onOpenNotifications: () -> Unit = {},
+    /** Pull to refresh: what Home shows from outside this screen (bell count, name, photo, shift) */
+    onRefreshShared: () -> Unit = {}
 ) {
     val c = SkyTheme.colors
     val state by viewModel.state.collectAsState()
@@ -183,9 +186,10 @@ fun HomeScreen(
         PullToRefreshBox(
             isRefreshing = overview.isRefreshing && overview.updatedAt != null,
             onRefresh = {
-                viewModel.loadToday(session)
-                overviewViewModel.load(session)
-                salaryViewModel.refreshIfRevealed(session)
+                viewModel.loadToday(session)                 // attendance_today: the punch clock and Today
+                overviewViewModel.load(session)              // leave_balance + attendance_monthly: balances, month, this week
+                salaryViewModel.refreshIfRevealed(session)   // salary_summary, only while the amount is shown
+                onRefreshShared()                            // notifications count + get_profile
             },
             modifier = Modifier.fillMaxSize()
         ) {
@@ -591,9 +595,8 @@ private fun WeekDayRow(day: MonthlyAttendanceDto, todayLive: AttendanceDto?, wor
 /** Figma: Home / Loading — grey placeholders while today's attendance loads */
 @Composable
 private fun HomeSkeleton() {
-    val c = SkyTheme.colors
     listOf(250.dp, 200.dp, 170.dp, 120.dp).forEach { height ->
-        Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(24.dp)).background(c.surface2))
+        SkyShimmerBox(Modifier.fillMaxWidth().height(height), RoundedCornerShape(24.dp))
     }
     Spacer(Modifier.height(4.dp))
 }

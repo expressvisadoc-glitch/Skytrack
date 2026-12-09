@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -62,7 +61,8 @@ import com.skypass.skytrack.ui.theme.SkyType
 
 /**
  * Sign in (Figma: Sign in · Sign in / Error · Forgot password · Forgot password / Sent).
- * Remember me keeps only the employee ID; the password is never saved here (fingerprint sign-in keeps it encrypted).
+ * Remember me fills in the employee ID and password (stored encrypted); the employee still taps Sign in.
+ * Nothing signs in by itself: the fingerprint prompt opens only from its button.
  */
 @Composable
 fun LoginScreen(
@@ -74,7 +74,6 @@ fun LoginScreen(
     // Employee ID that fingerprint sign-in is set up for on this phone (null when off or not available)
     biometricEmployeeId: String? = null,
     onBiometricLogin: () -> Unit = {},
-    consumeAutoBiometricPrompt: () -> Boolean = { false },
     resetState: ResetRequestState = ResetRequestState.Idle,
     onRequestPasswordReset: (String) -> Unit = {},
     onClearResetState: () -> Unit = {}
@@ -85,7 +84,9 @@ fun LoginScreen(
     var employeeId by rememberSaveable(rememberedAccount?.employeeId) {
         mutableStateOf(if (rememberedAccount?.rememberMe == true) rememberedAccount.employeeId else "")
     }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable(rememberedAccount?.password) {
+        mutableStateOf(if (rememberedAccount?.rememberMe == true) rememberedAccount.password else "")
+    }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var rememberMe by rememberSaveable(rememberedAccount?.rememberMe) { mutableStateOf(rememberedAccount?.rememberMe == true) }
     var showForgot by rememberSaveable { mutableStateOf(false) }
@@ -100,16 +101,11 @@ fun LoginScreen(
         if (!hasLoadedRemembered || employeeId.isBlank()) {
             if (account.rememberMe && account.employeeId.isNotBlank()) {
                 employeeId = account.employeeId
-                password = ""
+                password = account.password
                 rememberMe = true
             }
             hasLoadedRemembered = true
         }
-    }
-
-    // Opens the fingerprint prompt by itself once when the app starts here
-    LaunchedEffect(biometricEmployeeId) {
-        if (biometricEmployeeId != null && consumeAutoBiometricPrompt()) onBiometricLogin()
     }
 
     LaunchedEffect(state) {
@@ -139,10 +135,11 @@ fun LoginScreen(
     }
 
     val c = SkyTheme.colors
-    Box(Modifier.fillMaxSize().background(Color(0xFF131313))) {
-        // Hero photo (Figma "Neon HR Biometric Dashboard"), 285 dp tall, under the rounded sheet
+    // White behind everything, so nothing dark shows below the sheet or behind the navigation bar
+    Box(Modifier.fillMaxSize().background(c.surface)) {
+        // Hero illustration (Figma "Hero illustration — attendance & salary"), 285 dp tall, under the rounded sheet
         Image(
-            painter = painterResource(R.drawable.login_hero),
+            painter = painterResource(R.drawable.login_hero_illustration),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().height(285.dp)
@@ -165,7 +162,7 @@ fun LoginScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Welcome back", style = SkyType.screenTitle.copy(fontSize = 26.sp), color = c.text)
-                    Text("Sign in to record your attendance, breaks and leave.", style = SkyType.body, color = c.text2)
+                    Text("Sign in to track your attendance, leave and salary.", style = SkyType.body, color = c.text2)
                 }
 
                 if (errorMessage != null) {
@@ -228,7 +225,6 @@ fun LoginScreen(
                         height = 56.dp,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text("Set up for $biometricEmployeeId", style = SkyType.caption, color = c.text3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
 
                 Text(

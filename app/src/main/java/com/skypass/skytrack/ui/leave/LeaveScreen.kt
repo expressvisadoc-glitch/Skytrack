@@ -54,6 +54,7 @@ import com.skypass.skytrack.data.local.Session
 import com.skypass.skytrack.data.remote.LeaveBalanceItemDto
 import com.skypass.skytrack.data.remote.LeaveDto
 import com.skypass.skytrack.data.remote.PublicHoliday
+import com.skypass.skytrack.ui.components.SkyShimmerList
 import com.skypass.skytrack.ui.components.BadgeTone
 import com.skypass.skytrack.ui.components.HeroCard
 import com.skypass.skytrack.ui.components.IconCircle
@@ -127,6 +128,8 @@ fun LeaveScreen(
     val managerName = state.managerName?.takeIf { it.isNotBlank() } ?: session.managerName.takeIf { it.isNotBlank() }
 
     LaunchedEffect(session.token) { viewModel.loadHistory(session) }
+    var pulling by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulling = false }
 
     // Default to a type that still has days left
     LaunchedEffect(state.balance) {
@@ -263,8 +266,8 @@ fun LeaveScreen(
     // Overview
     Box(Modifier.fillMaxSize().background(c.bg)) {
         PullToRefreshBox(
-            isRefreshing = state.isLoading && state.leaves.isNotEmpty(),
-            onRefresh = { viewModel.loadHistory(session) },
+            isRefreshing = pulling && state.isLoading,
+            onRefresh = { pulling = true; viewModel.loadHistory(session) },  // leave_history, leave_balance, holidays, get_profile
             modifier = Modifier.fillMaxSize()
         ) {
             Column(
@@ -306,7 +309,7 @@ fun LeaveScreen(
 
                 SkySectionTitle("My requests")
                 when {
-                    state.isLoading && state.leaves.isEmpty() -> Text("Loading your requests…", style = SkyType.body, color = c.text2)
+                    state.isLoading && state.leaves.isEmpty() -> SkyShimmerList(rows = 3)
                     state.leaves.isEmpty() -> SkyCard {
                         Text("No leave requests yet.", style = SkyType.body, color = c.text2)
                     }

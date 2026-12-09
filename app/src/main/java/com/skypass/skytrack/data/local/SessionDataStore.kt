@@ -12,6 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.sessionDataStore by preferencesDataStore(name = "skytrack_session")
@@ -38,6 +39,9 @@ class SessionDataStore @Inject constructor(
         val rememberMe = booleanPreferencesKey("remember_me")
         val savedEmployeeId = stringPreferencesKey("saved_employee_id")
         val savedPassword = stringPreferencesKey("saved_password")
+        /** Remember me: the password, encrypted with a Keystore key (see RememberedPasswordCipher) */
+        val rememberedPasswordCt = stringPreferencesKey("remembered_password_ct")
+        val rememberedPasswordIv = stringPreferencesKey("remembered_password_iv")
     }
 
     val session: Flow<Session?> = context.sessionDataStore.data
@@ -81,9 +85,11 @@ class SessionDataStore @Inject constructor(
         }
         .map { prefs ->
             val remember = prefs[Keys.rememberMe] ?: false
+            val ct = prefs[Keys.rememberedPasswordCt]
+            val iv = prefs[Keys.rememberedPasswordIv]
             RememberedAccount(
                 employeeId = if (remember) prefs[Keys.savedEmployeeId].orEmpty() else "",
-                password = "",
+                password = if (remember && ct != null && iv != null) RememberedPasswordCipher.decrypt(ct, iv).orEmpty() else "",
                 rememberMe = remember
             )
         }
@@ -116,7 +122,12 @@ class SessionDataStore @Inject constructor(
         }
     }
 
+    /**
+     * Remember me fills in the employee ID and password on the sign-in screen (the employee still taps
+     * Sign in). The password is stored only in encrypted form; turning Remember me off erases both.
+     */
     suspend fun saveRememberMe(remember: Boolean, employeeId: String, password: String = "") {
+        val encrypted = if (remember && password.isNotEmpty()) runCatching { RememberedPasswordCipher.encrypt(password) }.getOrNull() else null
         context.sessionDataStore.edit { prefs ->
             prefs[Keys.rememberMe] = remember
             if (remember) {
@@ -124,8 +135,23 @@ class SessionDataStore @Inject constructor(
             } else {
                 prefs.remove(Keys.savedEmployeeId)
             }
-            // Never persist user password in DataStore
+            if (encrypted != null) {
+                prefs[Keys.rememberedPasswordCt] = encrypted.first
+                prefs[Keys.rememberedPasswordIv] = encrypted.second
+            } else {
+                prefs.remove(Keys.rememberedPasswordCt)
+                prefs.remove(Keys.rememberedPasswordIv)
+            }
+            // Old plain-text slot from earlier versions: never used
             prefs.remove(Keys.savedPassword)
+        }
+    }
+
+    /** After a password change: keep the remembered password current (only if Remember me is on) */
+    suspend fun updateRememberedPassword(employeeId: String, password: String) {
+        val prefs = context.sessionDataStore.data.first()
+        if (prefs[Keys.rememberMe] == true && prefs[Keys.savedEmployeeId].equals(employeeId.trim(), ignoreCase = true)) {
+            saveRememberMe(true, employeeId, password)
         }
     }
 

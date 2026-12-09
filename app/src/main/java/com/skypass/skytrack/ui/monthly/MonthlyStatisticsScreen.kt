@@ -36,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -67,7 +69,8 @@ import com.skypass.skytrack.ui.components.SkyScreenTitle
 import com.skypass.skytrack.ui.components.SkySegmented
 import com.skypass.skytrack.ui.components.SkyStatusBadge
 import com.skypass.skytrack.ui.components.SkyTrackBottomNavigationDock
-import com.skypass.skytrack.ui.components.SkyTrackLoadingOverlay
+import com.skypass.skytrack.ui.components.SkyShimmerBox
+import com.skypass.skytrack.ui.components.SkyShimmerLine
 import com.skypass.skytrack.ui.components.SkyTrackNavTab
 import com.skypass.skytrack.ui.components.SoftPanel
 import com.skypass.skytrack.ui.components.StatRow
@@ -124,7 +127,10 @@ fun MonthlyStatisticsScreen(
     var payslipTitle by remember { mutableStateOf("") }
 
     LaunchedEffect(session?.token) {
-        if (session != null) payslipsViewModel?.load(session)
+        if (session != null) {
+            viewModel.open(session.token)
+            payslipsViewModel?.load(session)
+        }
     }
     LaunchedEffect(state.isLoading) { if (!state.isLoading) pulling = false }
 
@@ -194,7 +200,7 @@ fun MonthlyStatisticsScreen(
                 isRefreshing = pulling,
                 onRefresh = {
                     pulling = true
-                    viewModel.retry()
+                    viewModel.retry()  // attendance_monthly (+ approved leave, today's late status)
                     if (session != null) payslipsViewModel?.load(session)
                 },
                 modifier = Modifier.fillMaxSize()
@@ -222,6 +228,10 @@ fun MonthlyStatisticsScreen(
                         SkyOutlineButton("Try again", onClick = viewModel::retry)
                     }
 
+                    if (state.isLoading && state.summary == null && state.attendance.isEmpty()) {
+                        // First load of a month: shimmer placeholders where the month will appear
+                        MonthlySkeleton()
+                    } else {
                     MonthHero(model, state.totalActiveHoursStr, state.actualHoursNeededStr, isCurrentMonth)
 
                     if (view == 0) {
@@ -246,6 +256,7 @@ fun MonthlyStatisticsScreen(
                     } else {
                         DailyLog(model, today, logFilter) { logFilter = it }
                     }
+                    }
 
                     state.loadedAt?.let {
                         Text(
@@ -267,8 +278,6 @@ fun MonthlyStatisticsScreen(
                 onAnalyticsClick = { },
                 onProfileClick = onOpenProfile
             )
-
-            SkyTrackLoadingOverlay(visible = state.isLoading && !pulling)
         }
     }
 
@@ -904,3 +913,28 @@ private fun formatTarget(minutes: Int) = if (minutes % 60 == 0) "${minutes / 60}
 
 private fun formatDays(days: Double): String =
     if (days % 1.0 == 0.0) days.toInt().toString() else "%.1f".format(Locale.ENGLISH, days)
+
+/** Shimmer placeholders shaped like the month hero, the month figures and the calendar */
+@Composable
+private fun MonthlySkeleton() {
+    val c = SkyTheme.colors
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.semantics { contentDescription = "Loading month" }
+    ) {
+        SkyShimmerBox(Modifier.fillMaxWidth().height(230.dp), RoundedCornerShape(28.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SkyShimmerLine(120.dp, 16.dp)
+            repeat(3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SkyShimmerBox(Modifier.weight(1f).height(84.dp), RoundedCornerShape(18.dp))
+                    SkyShimmerBox(Modifier.weight(1f).height(84.dp), RoundedCornerShape(18.dp))
+                }
+            }
+        }
+        SkyShimmerBox(Modifier.fillMaxWidth().height(320.dp), RoundedCornerShape(28.dp))
+    }
+}

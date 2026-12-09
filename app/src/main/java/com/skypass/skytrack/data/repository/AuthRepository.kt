@@ -53,7 +53,7 @@ class AuthRepository @Inject constructor(
         val trimmedEmployeeId = employeeId.trim()
         authenticate(trimmedEmployeeId, password).also { session ->
             sessionDataStore.saveSession(session)
-            sessionDataStore.saveRememberMe(rememberMe, trimmedEmployeeId)
+            sessionDataStore.saveRememberMe(rememberMe, trimmedEmployeeId, password)
             // Biometric sign-in belongs to one account; signing in as someone else on this phone turns it off
             val biometricAccount = biometricLoginStore.currentAccount()
             if (biometricAccount != null && !biometricAccount.employeeId.equals(session.employeeId, ignoreCase = true)) {
@@ -203,6 +203,7 @@ class AuthRepository @Inject constructor(
             throw IllegalStateException(response.message ?: "Your password could not be changed. Please try again.")
         }
         runCatching { sessionDataStore.saveSession(authenticate(employeeId.trim(), newPassword)) }
+        sessionDataStore.updateRememberedPassword(employeeId, newPassword)
         response.message ?: "Your password has been changed."
     }
 

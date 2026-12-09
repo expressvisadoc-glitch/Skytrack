@@ -75,11 +75,6 @@ class LoginViewModel @Inject constructor(
             initialValue = null
         )
 
-    // The fingerprint prompt opens by itself once, when the app starts on the sign-in screen (not after signing out)
-    private var autoBiometricPromptAvailable = true
-
-    fun consumeAutoBiometricPrompt(): Boolean = autoBiometricPromptAvailable.also { autoBiometricPromptAvailable = false }
-
     /**
      * Signs in with the fingerprint: the prompt unlocks the saved password, which is then used for a normal sign-in.
      * Runs in the caller's (activity) scope so the prompt closes with the screen.
@@ -164,11 +159,6 @@ class LoginViewModel @Inject constructor(
 
     fun resetState() {
         _state.value = LoginState.Idle
-    }
-
-    /** After signing out, the sign-in screen waits for the user instead of opening the fingerprint prompt */
-    fun suppressAutoBiometricPrompt() {
-        autoBiometricPromptAvailable = false
     }
 
     private fun messageFor(error: Throwable): String =
