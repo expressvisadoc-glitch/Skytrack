@@ -78,7 +78,9 @@ class AuthRepository @Inject constructor(
             else throw IllegalStateException(response.message ?: "Could not send the request.")
         } catch (e: HttpException) {
             val body = runCatching { e.response()?.errorBody()?.string() }.getOrNull().orEmpty()
-            if (e.code() == 400 && "unsupported_action" in body) false
+            // A server without forgot-password requests either doesn't know the action or asks for a
+            // sign-in (401 "unauthorized"): tell the employee to contact the administrator instead
+            if ((e.code() == 400 && "unsupported_action" in body) || (e.code() == 401 && "\"unauthorized\"" in body)) false
             else throw IllegalStateException(ApiErrorExtractor.getMessage(e, "Could not send the request. Please try again."))
         }
     }
