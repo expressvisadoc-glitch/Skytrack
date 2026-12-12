@@ -162,7 +162,15 @@ class LeaveRepository @Inject constructor(
         }
     }
 
-    suspend fun balance(token: String): Result<LeaveBalanceDataDto?> = runCatching {
+    suspend fun balance(token: String): Result<LeaveBalanceDataDto?> = balanceWithHistory(token).map { it.balance }
+
+    /** Balance plus its history (newest first). history is null offline (from cache) or from an older server. */
+    data class BalanceWithHistory(
+        val balance: LeaveBalanceDataDto?,
+        val history: List<com.skypass.skytrack.data.remote.LeaveBalanceHistoryDto>?
+    )
+
+    suspend fun balanceWithHistory(token: String): Result<BalanceWithHistory> = runCatching {
         try {
             val response = api.leaveBalance(
                 BuildConfig.SKYTRACK_API_URL,
@@ -185,7 +193,7 @@ class LeaveRepository @Inject constructor(
             if (balance != null) {
                 leaveDao.insertLeaveBalance(LeaveBalanceCacheEntity.fromDto(balance))
             }
-            balance
+            BalanceWithHistory(balance, response.history)
         } catch (e: Exception) {
             if (e is LeaveApiException) {
                 if (e.code.equals("invalid_session", ignoreCase = true) ||
@@ -197,9 +205,9 @@ class LeaveRepository @Inject constructor(
 
             val cached = leaveDao.getLeaveBalance()?.toDto()
             if (cached != null) {
-                cached
+                BalanceWithHistory(cached, null)
             } else if (e is IOException || !connectivityObserver.isConnected()) {
-                null
+                BalanceWithHistory(null, null)
             } else {
                 throw e
             }

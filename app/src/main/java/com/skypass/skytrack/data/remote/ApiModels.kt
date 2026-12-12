@@ -241,7 +241,21 @@ data class LeaveBalanceResponse(
     @SerializedName("message") val message: String? = null,
     @SerializedName("error") val error: String? = null,
     @SerializedName("balance") val balance: LeaveBalanceDataDto? = null,
-    @SerializedName("managerName", alternate = ["manager_name", "reporting_manager_name", "reportingManager", "reporting_manager"]) val managerName: String? = null
+    @SerializedName("managerName", alternate = ["manager_name", "reporting_manager_name", "reportingManager", "reporting_manager"]) val managerName: String? = null,
+    /** Newest first; null from a server that doesn't send it yet */
+    @SerializedName("history") val history: List<LeaveBalanceHistoryDto>? = null
+)
+
+/** One change to the leave balance: days is + when leave was added, - when it was used */
+data class LeaveBalanceHistoryDto(
+    @SerializedName("id") val id: String? = null,
+    /** credit | used | returned | adjustment */
+    @SerializedName("kind") val kind: String? = null,
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("leaveType", alternate = ["leave_type"]) val leaveType: String? = null,
+    @SerializedName("days") val days: Float? = null,
+    @SerializedName("date", alternate = ["created_at"]) val date: String? = null
 )
 
 data class MonthlyAttendanceRequest(

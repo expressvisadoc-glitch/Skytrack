@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.skypass.skytrack.data.local.Session
+import com.skypass.skytrack.data.remote.LeaveBalanceHistoryDto
 import com.skypass.skytrack.data.remote.LeaveBalanceItemDto
 import com.skypass.skytrack.data.remote.LeaveDto
 import com.skypass.skytrack.data.remote.PublicHoliday
@@ -60,6 +62,7 @@ import com.skypass.skytrack.ui.components.BadgeTone
 import com.skypass.skytrack.ui.components.HeroCard
 import com.skypass.skytrack.ui.components.IconCircle
 import com.skypass.skytrack.ui.components.SkyCard
+import com.skypass.skytrack.ui.components.SkyDivider
 import com.skypass.skytrack.ui.components.SkyIcon
 import com.skypass.skytrack.ui.components.SkyIcons
 import com.skypass.skytrack.ui.components.SkyOutlineButton
@@ -306,6 +309,9 @@ fun LeaveScreen(
                     }
                 }
 
+                // Leave added each month (and admin adjustments, returned days) and leave used
+                state.balanceHistory?.let { BalanceHistory(it) }
+
                 HolidaysPanel(state.holidays)
 
                 SkySectionTitle("My requests")
@@ -436,6 +442,87 @@ private fun MiniStat(label: String, value: String, modifier: Modifier, valueColo
         Text(label, style = SkyType.caption, color = c.text2)
         Text(value, style = SkyType.stat, color = valueColor)
     }
+}
+
+private const val BALANCE_HISTORY_PREVIEW = 5
+
+@Composable
+private fun BalanceHistory(items: List<LeaveBalanceHistoryDto>) {
+    val c = SkyTheme.colors
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val visible = if (showAll) items else items.take(BALANCE_HISTORY_PREVIEW)
+    SkySectionTitle(
+        "Balance history",
+        action = if (items.size > BALANCE_HISTORY_PREVIEW) (if (showAll) "Show less" else "Show all") else null,
+        onAction = { showAll = !showAll }
+    )
+    SkyCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalSpacing = 0.dp) {
+        if (items.isEmpty()) {
+            Text(
+                "Leave added to your balance each month will appear here.",
+                style = SkyType.body,
+                color = c.text2,
+                modifier = Modifier.padding(vertical = 14.dp)
+            )
+        } else {
+            visible.forEachIndexed { index, item ->
+                if (index > 0) SkyDivider()
+                BalanceHistoryRow(item)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BalanceHistoryRow(item: LeaveBalanceHistoryDto) {
+    val c = SkyTheme.colors
+    val days = item.days ?: 0f
+    val added = days >= 0f
+    val (icon, background, tint) = when (item.kind) {
+        "credit" -> Triple(SkyIcons.plus, c.successSoft, c.success)
+        "returned" -> Triple(SkyIcons.undo, c.successSoft, c.success)
+        "used" -> Triple(SkyIcons.calendar, c.redSoft, c.red)
+        else -> Triple(SkyIcons.wallet, c.surface2, c.text)
+    }
+    val leaveType = if (item.leaveType.equals("sick", ignoreCase = true)) "Sick" else "Casual"
+    val amount = formatHistoryDays(days)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconCircle(icon, background, tint, size = 40.dp, iconSize = 18.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(item.title ?: if (added) "Leave added" else "Leave taken", style = SkyType.rowTitle, color = c.text)
+            item.description?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = SkyType.subtitle, color = c.text2, maxLines = 2)
+            }
+            Text(
+                listOfNotNull("$leaveType leave", historyDate(item.date)).joinToString(" · "),
+                style = SkyType.caption,
+                color = c.text3
+            )
+        }
+        Text(amount, style = SkyType.sectionTitle, color = if (added) c.success else c.red)
+    }
+}
+
+/** "+1 day", "−0.5 days" */
+private fun formatHistoryDays(days: Float): String {
+    val abs = kotlin.math.abs(days)
+    val number = if (abs % 1f == 0f) abs.toInt().toString() else abs.toString().trimEnd('0').trimEnd('.')
+    return "${if (days >= 0f) "+" else "−"}$number ${if (abs == 1f) "day" else "days"}"
+}
+
+private fun historyDate(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val date = runCatching { java.time.OffsetDateTime.parse(raw).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate() }
+        .recoverCatching { LocalDate.parse(raw.take(10)) }
+        .getOrNull() ?: return null
+    return date.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
 }
 
 @Composable

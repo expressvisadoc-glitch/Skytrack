@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 data class LeaveUiState(
     val leaves: List<LeaveDto> = emptyList(),
     val balance: LeaveBalanceDataDto? = null,
+    /** Leave added and used, newest first; null when not loaded (offline or older server) */
+    val balanceHistory: List<com.skypass.skytrack.data.remote.LeaveBalanceHistoryDto>? = null,
     val holidays: List<PublicHoliday> = emptyList(),
     val managerName: String? = null,
     val isLoading: Boolean = true,
@@ -62,16 +64,19 @@ class LeaveViewModel @Inject constructor(
 
             // Independent requests: run them together instead of one after another
             val holidaysCall = async { repository.publicHolidays(session.token) }
-            val balanceCall = async { repository.balance(session.token) }
+            val balanceCall = async { repository.balanceWithHistory(session.token) }
             val historyCall = async { repository.history(session.token) }
             val holidays = holidaysCall.await().getOrNull()
-            val balanceData = balanceCall.await().getOrNull()
+            val balanceResult = balanceCall.await().getOrNull()
+            val balanceData = balanceResult?.balance
+            val balanceHistory = balanceResult?.history
 
             historyCall.await()
                 .onSuccess { leaves ->
                     _state.value = _state.value.copy(
                         leaves = leaves,
                         balance = balanceData,
+                        balanceHistory = balanceHistory,
                         holidays = holidays ?: _state.value.holidays,
                         isLoading = false
                     )
@@ -79,6 +84,7 @@ class LeaveViewModel @Inject constructor(
                 .onFailure {
                     _state.value = _state.value.copy(
                         balance = balanceData,
+                        balanceHistory = balanceHistory,
                         holidays = holidays ?: _state.value.holidays
                     )
                     handleFailure(it)
