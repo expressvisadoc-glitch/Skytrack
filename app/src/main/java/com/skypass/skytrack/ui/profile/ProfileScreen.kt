@@ -1,5 +1,6 @@
 package com.skypass.skytrack.ui.profile
 
+import com.skypass.skytrack.ui.components.buttonNavigationBarHeight
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -300,7 +301,7 @@ fun ProfileScreen(
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 100.dp),
+                    .padding(top = 12.dp, bottom = 100.dp + buttonNavigationBarHeight()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SkyScreenTitle("Profile")

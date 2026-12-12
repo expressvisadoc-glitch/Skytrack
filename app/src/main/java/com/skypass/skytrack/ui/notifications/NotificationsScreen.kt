@@ -1,5 +1,6 @@
 package com.skypass.skytrack.ui.notifications
 
+import com.skypass.skytrack.ui.components.buttonNavigationBarHeight
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -81,7 +82,7 @@ fun NotificationsScreen(
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 24.dp),
+                .padding(top = 12.dp, bottom = 24.dp + buttonNavigationBarHeight()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SkyTopBar("Notifications", onBack = onBack)

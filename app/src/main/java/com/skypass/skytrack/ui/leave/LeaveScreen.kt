@@ -2,6 +2,7 @@
 
 package com.skypass.skytrack.ui.leave
 
+import com.skypass.skytrack.ui.components.buttonNavigationBarHeight
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -276,7 +277,7 @@ fun LeaveScreen(
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 180.dp),
+                    .padding(top = 12.dp, bottom = 180.dp + buttonNavigationBarHeight()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SkyScreenTitle("Leave")
@@ -539,7 +540,7 @@ private fun ApplyScaffold(
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 110.dp),
+                .padding(top = 12.dp, bottom = 110.dp + buttonNavigationBarHeight()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SkyTopBar("Apply for leave", onBack = onBack)

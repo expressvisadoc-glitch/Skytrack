@@ -55,6 +55,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import com.skypass.skytrack.ui.components.buttonNavigationBar
 import androidx.compose.ui.Alignment
 import dagger.hilt.android.AndroidEntryPoint
 import com.skypass.skytrack.data.auth.BiometricAuth
@@ -427,6 +429,14 @@ class MainActivity : FragmentActivity() {
                                     .align(Alignment.TopCenter)
                                     .fillMaxWidth()
                                     .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                                    .background(com.skypass.skytrack.ui.theme.SkyTheme.colors.bg)
+                            )
+                            // Same behind a button navigation bar (3-button / 2-button); nothing with gesture navigation
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .windowInsetsBottomHeight(androidx.compose.foundation.layout.WindowInsets.buttonNavigationBar)
                                     .background(com.skypass.skytrack.ui.theme.SkyTheme.colors.bg)
                             )
                             OfflineBanner(

@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -25,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.skypass.skytrack.ui.theme.SkyTheme
 import com.skypass.skytrack.ui.theme.SkyType
@@ -35,6 +42,17 @@ enum class SkyTrackNavTab {
     STATISTICS,
     PROFILE
 }
+
+/**
+ * The bottom system navigation bar when it shows buttons (3-button or 2-button navigation).
+ * With gesture navigation the bar isn't tappable, so this is empty and the layout is unchanged.
+ */
+val WindowInsets.Companion.buttonNavigationBar: WindowInsets
+    @Composable get() = WindowInsets.tappableElement.only(WindowInsetsSides.Bottom)
+
+/** Height of the button navigation bar, 0 with gesture navigation; add it to bottom padding */
+@Composable
+fun buttonNavigationBarHeight(): Dp = WindowInsets.buttonNavigationBar.asPaddingValues().calculateBottomPadding()
 
 private data class NavItem(val tab: SkyTrackNavTab, val label: String, @DrawableRes val icon: Int)
 
@@ -63,6 +81,7 @@ fun SkyTrackBottomNavigationDock(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.buttonNavigationBar)
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         contentAlignment = Alignment.Center
     ) {

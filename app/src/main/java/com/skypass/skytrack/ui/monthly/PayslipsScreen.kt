@@ -1,5 +1,6 @@
 package com.skypass.skytrack.ui.monthly
 
+import com.skypass.skytrack.ui.components.buttonNavigationBarHeight
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +74,7 @@ fun PayslipsScreen(
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 24.dp),
+                .padding(top = 12.dp, bottom = 24.dp + buttonNavigationBarHeight()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SkyTopBar("Payslips", onBack = onBack)

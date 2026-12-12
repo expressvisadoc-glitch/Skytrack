@@ -1,5 +1,6 @@
 package com.skypass.skytrack.ui.home
 
+import com.skypass.skytrack.ui.components.buttonNavigationBarHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -199,7 +200,7 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 100.dp),
+                    .padding(top = 12.dp, bottom = 100.dp + buttonNavigationBarHeight()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Greeting(session, unreadNotifications, onOpenNotifications, onOpenProfile)
